@@ -2309,6 +2309,19 @@ function dgBorrowIdx(){
   DG_BORROW = m;
   return m;
 }
+function dgStrengthNums(s){ return String(s||'').toLowerCase().match(/\d+(?:\.\d+)?/g) || []; }
+function dgDoseFits(text, r){
+  const m = String(text||'').toLowerCase().match(/(\d+(?:\.\d+)?)\s*(?:mg|ml|gm|mcg|iu|%|مجم|ملجم|جم|ميكروجرام|وحدة دولية)/g);
+  if(!m) return true;
+  const own = dgStrengthNums(r && r.strength);
+  if(!own.length) return true;              // مفيش تركيز مكتوب → مفيش تعارض
+  const set = new Set(own);
+  for(const x of m){
+    const n = (x.match(/\d+(?:\.\d+)?/) || [])[0];
+    if(n && !set.has(n)) return false;
+  }
+  return true;
+}
 function dgBorrowFor(r, i){
   try{
     const idx = dgBuild();
@@ -2317,7 +2330,8 @@ function dgBorrowFor(r, i){
     const e = dgBorrowIdx().get(k);
     if(!e) return null;
     if(e.ar && e.ar.length){
-      const best = dgPickBest(e.ar);
+      const fit = e.ar.filter(t=>dgDoseFits(t, r));
+      const best = dgPickBest(fit.length ? fit : []);
       if(best) return {ar:best};
     }
     if(e.en) return {en:e.en};
