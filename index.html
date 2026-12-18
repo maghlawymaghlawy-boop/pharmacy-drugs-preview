@@ -2173,8 +2173,17 @@ function dgIndFor(active, form){
   const parts = dgBaseParts(active).filter(Boolean);
   if(!parts.length) return null;
   const map = window.DRUG_IND || {};
-  const fg = (form!==undefined) ? dgFormGroup(form) : '';
-  const hit = parts.map(p=>[p, (fg && map[p+'#'+fg]) || map[p]]).filter(x=>x[1]);
+  const ovr = window.DRUG_IND_FORM || {};
+  const fg = (form!==undefined) ? dgFormGroup(form) : 'unknown';
+  const hit = [];
+  for(const p of parts){
+    const o = ovr[p+'|'+fg];
+    if(o){ hit.push([p, o]); continue; }
+    const e = map[p];
+    if(!e) continue;
+    const tag = e[2] || 'any';
+    if(tag === 'any' || tag === fg) hit.push([p, e]);
+  }
   if(!hit.length) return null;
   return hit.slice(0,3).map(x=>({k:x[0], v:x[1]}));
 }
