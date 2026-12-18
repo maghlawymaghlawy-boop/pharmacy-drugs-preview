@@ -395,9 +395,9 @@
 </div>
 <div id="toast"></div>
 
-<script src="drugs-data.js?v=1797632616"></script>
-<script src="drugs-indications.js?v=1797632616"></script>
-<script src="drugs-desc.js?v=1797632616"></script>
+<script src="drugs-data.js?v=1797632724"></script>
+<script src="drugs-indications.js?v=1797632724"></script>
+<script src="drugs-desc.js?v=1797632724"></script>
 <script>
 /* ================= SUPABASE & LOCAL SYNC CONFIG ================= */
 const PREVIEW_MODE = true;
@@ -2265,9 +2265,6 @@ function dgRenderResults(root){
   try { res = dgFind(q); }
   catch(err){ box.innerHTML = `<div class="empty-state">حصل خطأ في البحث. جرب تاني.</div>`; return; }
   if(!res.rows.length){ box.innerHTML = `<div class="empty-state">مفيش نتايج لـ «${esc(q)}» في الداتا.</div>`; return; }
-  const head = res.mode==='active'
-    ? `<div class="dg-count">أدوية فيها مادة فعالة: <b>${esc(q)}</b> — ${res.total} صنف</div>`
-    : `<div class="dg-count">${res.total>res.rows.length ? ('أول '+res.rows.length+' من '+res.total) : (res.total+' نتيجة')}</div>`;
   const showCombo = (res.mode === 'active');
   const groups = new Map();
   for(const i of res.rows){
@@ -2283,6 +2280,10 @@ function dgRenderResults(root){
     }
     return nums.sort((a,b)=>a-b);
   };
+  const gcount = groups.size;
+  const head = res.mode==='active'
+    ? `<div class="dg-count">أدوية فيها مادة فعالة: <b>${esc(q)}</b> — ${gcount} صنف</div>`
+    : `<div class="dg-count">${res.total>res.rows.length ? ('أول '+gcount+' من '+res.total) : (gcount+' نتيجة')}</div>`;
   box.innerHTML = head + Array.from(groups.values()).map(list=>{
     const i = list[0];
     const r = dgRow(i);
@@ -2378,7 +2379,7 @@ function dgLoadExtra(){
   if(window.__dgExtraLoading || window.DRUGS_EXTRA) return;
   window.__dgExtraLoading = true;
   const sc = document.createElement('script');
-  sc.src = 'drugs-extra.js?v=1797632616';
+  sc.src = 'drugs-extra.js?v=1797632724';
   sc.onload = ()=>{
     try{
       if(window.DRUGS_EXTRA && window.DRUGS_EXTRA.length){
