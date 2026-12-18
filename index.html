@@ -2178,32 +2178,26 @@ function dgIndFor(active, form){
 }
 function dgUseBlock(r, i){
   const inds = dgIndFor(r.active, r.form);
-  const foot = `<div class="dg-use-foot"><span class="dg-src">ملخص آلي — راجع النشرة</span></div>`;
+  const desc = (i!==undefined && window.DRUG_DESC) ? window.DRUG_DESC[i] : null;
+  if(!inds && !desc){
+    return `<div class="dg-use dg-use-none">بيستخدم في إيه: الملخص مش متوفر</div>`;
+  }
+  let html = `<div class="dg-use"><div class="dg-use-h">بيستخدم في إيه</div>`;
   if(inds){
     const parts = dgBaseParts(r.active).filter(Boolean);
     const partial = inds.length < parts.length;
     const multi = inds.length > 1;
-    const lines = inds.map(o=>`
+    if(partial) html = html.replace('بيستخدم في إيه</div>','بيستخدم في إيه <span class="dg-use-part">(المواد المغطاة)</span></div>');
+    html += '<div class="dg-use-body">' + inds.map(o=>`
       ${multi?`<div class="dg-use-k" dir="ltr">${esc(o.k)}</div>`:''}
-      <div class="dg-use-txt" dir="ltr" data-en="${esc(o.v[0])}" data-ar="${esc(o.v[1])}">${esc(o.v[0])}</div>`).join('');
-    return `<div class="dg-use">
-    <div class="dg-use-h">بيستخدم في إيه${partial?' <span class="dg-use-part">(المواد المغطاة)</span>':''}</div>
-    <div class="dg-use-body">${lines}</div>
-    <div class="dg-use-foot">
-      <button class="dg-tr" type="button">ترجم للعربي</button>
-      <span class="dg-src">ملخص آلي — راجع النشرة</span>
-    </div>
-  </div>`;
+      <div class="dg-use-txt" dir="ltr" data-en="${esc(o.v[0])}" data-ar="${esc(o.v[1])}">${esc(o.v[0])}</div>`).join('') + '</div>';
+    html += `<div class="dg-use-foot" style="justify-content:flex-start"><button class="dg-tr" type="button">ترجم للعربي</button></div>`;
   }
-  const d = (i!==undefined && window.DRUG_DESC) ? window.DRUG_DESC[i] : null;
-  if(d){
-    return `<div class="dg-use">
-    <div class="dg-use-h">بيستخدم في إيه</div>
-    <div class="dg-use-body"><div class="dg-use-txt" dir="rtl">${esc(d)}</div></div>
-    ${foot}
-  </div>`;
+  if(desc){
+    html += `<div class="dg-use-ar" dir="rtl">${esc(desc)}</div>`;
   }
-  return `<div class="dg-use dg-use-none">بيستخدم في إيه: الملخص مش متوفر</div>`;
+  html += `<div class="dg-use-foot"><span class="dg-src">ملخص آلي — راجع النشرة</span></div></div>`;
+  return html;
 }
 function dgWireUseToggles(box){
   box.querySelectorAll('.dg-tr').forEach(btn=>{
@@ -2334,6 +2328,7 @@ function mountDrugsTab(root){
   .dg-use-line{display:block;margin:2px 0}
 .dg-use-k{font-size:11px;font-weight:700;color:#0b6b52;margin-top:4px}
 .dg-use-part{font-size:10px;color:#8a6d3b;font-weight:400}
+.dg-use-ar{background:#f2f8f5;border-right:3px solid #0b6b52;border-radius:6px;padding:6px 9px;margin:6px 0;font-size:12.5px;line-height:1.7;color:#1f3b33}
 .dg-use-foot{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:6px;}
   .dg-tr{background:var(--primary-light);color:var(--primary-dark);border:1px solid var(--border);border-radius:14px;
     padding:3px 10px;font-family:'Cairo',sans-serif;font-size:11px;font-weight:700;cursor:pointer;}
