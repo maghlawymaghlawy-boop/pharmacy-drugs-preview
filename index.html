@@ -395,9 +395,9 @@
 </div>
 <div id="toast"></div>
 
-<script src="drugs-data.js?v=1797633524"></script>
-<script src="drugs-indications.js?v=1797633524"></script>
-<script src="drugs-desc.js?v=1797633524"></script>
+<script src="drugs-data.js?v=1797634200"></script>
+<script src="drugs-indications.js?v=1797634200"></script>
+<script src="drugs-desc.js?v=1797634200"></script>
 <script>
 /* ================= SUPABASE & LOCAL SYNC CONFIG ================= */
 const PREVIEW_MODE = true;
@@ -2249,9 +2249,91 @@ function dgApplyArMode(scope){
     btn.textContent = showAr ? 'اقرأ بالإنجليزي' : 'ترجم للعربي';
   }
 }
+let DG_BORROW = null;
+let DG_NDSET = null;
+const DG_STOPW = new Set(('the and for with from that this are was were has have been being used uses use using may can not but its their his her our your they which when where who whom whose also such than then into over under more most less least some any all each both other others same very well only about after before during while because through between within without against upon these those there here what how why should could would will shall must does did doing done patient patients adults children pediatric dosage dose therapy treatment indicated indication conditions condition symptoms signs disease diseases').split(' '));
+function dgNdSet(){
+  if(DG_NDSET) return DG_NDSET;
+  const s = new Set();
+  for(const a of [window.DRUG_ND||[], window.DRUG_ND_EXTRA||[]]) for(const i of a) s.add(Number(i));
+  DG_NDSET = s;
+  return s;
+}
+function dgNormTxt(t){ return String(t||'').replace(/[^\w\u0600-\u06ff]+/g,' ').trim().toLowerCase(); }
+function dgTokens(t){
+  return dgNormTxt(t).split(' ').filter(w=>w && w.length>=4 && !DG_STOPW.has(w));
+}
+function dgSameMeaning(a, b){
+  const A = new Set(dgTokens(a)), B = new Set(dgTokens(b));
+  if(!A.size || !B.size) return false;
+  let inter = 0;
+  for(const w of A) if(B.has(w)) inter++;
+  const denom = Math.min(A.size, B.size) || 1;
+  return (inter/denom) >= 0.34;
+}
+function dgPickBest(list){
+  const uniq = [], seen = new Set();
+  for(const t of list){
+    const k = dgNormTxt(t);
+    if(!k || seen.has(k)) continue;
+    seen.add(k); uniq.push(String(t).trim());
+  }
+  if(!uniq.length) return null;
+  if(uniq.length === 1) return uniq[0];
+  const base = uniq[0];
+  const agree = uniq.filter(t=> t===base || dgSameMeaning(base, t));
+  if(agree.length < 2) return null;           // متعارضين في المعنى
+  agree.sort((a,b)=> a.length - b.length);    // الأقصر والأوضح
+  const best = agree[0];
+  return dgTokens(best).length >= 4 ? best : null;
+}
+function dgBorrowIdx(){
+  if(DG_BORROW) return DG_BORROW;
+  const idx = dgBuild();
+  const nd = dgNdSet();
+  const ndEn = new Set((window.DRUG_IND_ND||[]).map(String));
+  const m = new Map();
+  for(let i=0;i<DG_ROWS.length;i++){
+    const k = idx.eq[i];
+    if(!k || k.indexOf('__none__')===0 || k.indexOf('__noform__')===0) continue;
+    const r = dgRow(i);
+    let inds=null, desc=null;
+    try{ inds = dgIndFor(r.active, dgEffForm(r)); }catch(e){}
+    try{ desc = dgDescFor(i); }catch(e){}
+    if(!inds && !desc) continue;
+    let e = m.get(k);
+    if(!e){ e = {ar:[], en:null}; m.set(k,e); }
+    if(desc && !nd.has(i)) e.ar.push(desc);
+    if(!e.en && inds && !ndEn.has(String(r.active||'').toLowerCase())) e.en = inds;
+  }
+  DG_BORROW = m;
+  return m;
+}
+function dgBorrowFor(r, i){
+  try{
+    const idx = dgBuild();
+    const k = (i!==undefined && i!==null) ? idx.eq[i] : null;
+    if(!k || k.indexOf('__none__')===0 || k.indexOf('__noform__')===0) return null;
+    const e = dgBorrowIdx().get(k);
+    if(!e) return null;
+    if(e.ar && e.ar.length){
+      const best = dgPickBest(e.ar);
+      if(best) return {ar:best};
+    }
+    if(e.en) return {en:e.en};
+    return null;
+  }catch(e){ return null; }
+}
 function dgUseBlock(r, i){
-  const inds = dgIndFor(r.active, dgEffForm(r));
-  const desc = (i!==undefined) ? dgDescFor(i) : null;
+  let inds = dgIndFor(r.active, dgEffForm(r));
+  let desc = (i!==undefined) ? dgDescFor(i) : null;
+  if(!inds && !desc){
+    const b = dgBorrowFor(r, i);
+    if(b){
+      if(b.ar) desc = b.ar;
+      else if(b.en) inds = b.en;
+    }
+  }
   if(!inds && !desc){
     return `<div class="dg-use dg-use-none">بيستخدم في إيه: الملخص مش متوفر</div>`;
   }
@@ -2416,13 +2498,14 @@ function dgLoadExtra(){
   if(window.__dgExtraLoading || window.DRUGS_EXTRA) return;
   window.__dgExtraLoading = true;
   const sc = document.createElement('script');
-  sc.src = 'drugs-extra.js?v=1797633524';
+  sc.src = 'drugs-extra.js?v=1797634200';
   sc.onload = ()=>{
     try{
       if(window.DRUGS_EXTRA && window.DRUGS_EXTRA.length){
         DG_ROWS = DG_ROWS.concat(window.DRUGS_EXTRA);
         if(window.DRUG_DESC_EXTRA){ window.DRUG_DESC = Object.assign(window.DRUG_DESC||{}, window.DRUG_DESC_EXTRA); }
         DG_IDX = null;
+        DG_BORROW = null;
         const f = document.querySelector('.dg-foot');
         if(f) f.outerHTML = dgFoot();
         const box = document.querySelector('#dgResults');
