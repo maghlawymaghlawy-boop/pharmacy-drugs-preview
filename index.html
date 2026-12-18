@@ -395,9 +395,9 @@
 </div>
 <div id="toast"></div>
 
-<script src="drugs-data.js?v=1797632095"></script>
-<script src="drugs-indications.js?v=1797632095"></script>
-<script src="drugs-desc.js?v=1797632095"></script>
+<script src="drugs-data.js?v=1797632221"></script>
+<script src="drugs-indications.js?v=1797632221"></script>
+<script src="drugs-desc.js?v=1797632221"></script>
 <script>
 /* ================= SUPABASE & LOCAL SYNC CONFIG ================= */
 const PREVIEW_MODE = true;
@@ -2135,7 +2135,7 @@ function dgFoot(){
   const b = DG_BUILT ? new Date(DG_BUILT+'T00:00:00').toLocaleDateString('ar-EG',{day:'numeric',month:'long',year:'numeric'}) : '';
   return `<div class="dg-foot">
     <div>آخر تحديث للداتا: ${esc(b)} · ${DG_ROWS.length.toLocaleString('en-US')} صنف</div>
-    <div>بيانات الأدوية من Egyptian Drug Database (eg-drugs)</div>
+    <div>بيانات الأدوية من Egyptian Drug Database (eg-drugs) وداتا الصيدلية</div>
   </div>`;
 }
 
@@ -2346,13 +2346,15 @@ function dgLoadExtra(){
   if(window.__dgExtraLoading || window.DRUGS_EXTRA) return;
   window.__dgExtraLoading = true;
   const sc = document.createElement('script');
-  sc.src = 'drugs-extra.js?v=1797632095';
+  sc.src = 'drugs-extra.js?v=1797632221';
   sc.onload = ()=>{
     try{
       if(window.DRUGS_EXTRA && window.DRUGS_EXTRA.length){
         DG_ROWS = DG_ROWS.concat(window.DRUGS_EXTRA);
         if(window.DRUG_DESC_EXTRA){ window.DRUG_DESC = Object.assign(window.DRUG_DESC||{}, window.DRUG_DESC_EXTRA); }
         DG_IDX = null;
+        const f = document.querySelector('.dg-foot');
+        if(f) f.outerHTML = dgFoot();
         const box = document.querySelector('#dgResults');
         if(box && dgState.q) dgRenderResults(document);
       }
