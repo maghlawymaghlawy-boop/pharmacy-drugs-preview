@@ -395,9 +395,9 @@
 </div>
 <div id="toast"></div>
 
-<script src="drugs-data.js?v=1797630353"></script>
-<script src="drugs-indications.js?v=1797630353"></script>
-<script src="drugs-desc.js?v=1797630353"></script>
+<script src="drugs-data.js?v=1797630494"></script>
+<script src="drugs-indications.js?v=1797630494"></script>
+<script src="drugs-desc.js?v=1797630494"></script>
 <script>
 /* ================= SUPABASE & LOCAL SYNC CONFIG ================= */
 const PREVIEW_MODE = true;
@@ -2172,17 +2172,23 @@ function dgPaintSearch(root){
 function dgIndFor(active, form){
   const parts = dgBaseParts(active).filter(Boolean);
   if(!parts.length) return null;
+  const raw = String(active||'').toLowerCase().trim();
+  const cands = parts.slice();
+  if(raw && cands.indexOf(raw) < 0) cands.push(raw);
+  const firstWord = raw.split(/[\s+]/)[0];
+  if(firstWord && cands.indexOf(firstWord) < 0) cands.push(firstWord);
   const map = window.DRUG_IND || {};
   const ovr = window.DRUG_IND_FORM || {};
   const fg = (form!==undefined) ? dgFormGroup(form) : 'unknown';
+  const unknownForm = (fg === 'unknown' || fg.indexOf('other:') === 0);
   const hit = [];
-  for(const p of parts){
+  for(const p of cands){
     const o = ovr[p+'|'+fg];
     if(o){ hit.push([p, o]); continue; }
     const e = map[p];
     if(!e) continue;
     const tag = e[2] || 'any';
-    if(tag === 'any' || tag === fg) hit.push([p, e]);
+    if(unknownForm || tag === 'any' || tag === fg) hit.push([p, e]);
   }
   if(!hit.length) return null;
   return hit.slice(0,3).map(x=>({k:x[0], v:x[1]}));
