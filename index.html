@@ -395,9 +395,9 @@
 </div>
 <div id="toast"></div>
 
-<script src="drugs-data.js?v=1797632221"></script>
-<script src="drugs-indications.js?v=1797632221"></script>
-<script src="drugs-desc.js?v=1797632221"></script>
+<script src="drugs-data.js?v=1797632498"></script>
+<script src="drugs-indications.js?v=1797632498"></script>
+<script src="drugs-desc.js?v=1797632498"></script>
 <script>
 /* ================= SUPABASE & LOCAL SYNC CONFIG ================= */
 const PREVIEW_MODE = true;
@@ -2052,7 +2052,10 @@ function dgBuild(){
     if(!arAct.has(ar)) arAct.set(ar, []);
     arAct.get(ar).push(en);
   }
-  DG_IDX = { srch, name, eq, eqFull, byActive, eqMap, bridge: cleanBridge, arAct };
+  const descByKey = new Map();
+  const D0 = window.DRUG_DESC || {};
+  for(let i=0;i<n;i++){ const d = D0[i]; if(!d) continue; const k = dgDescKey(i); if(k && !descByKey.has(k)) descByKey.set(k, d); }
+  DG_IDX = { srch, name, eq, eqFull, byActive, eqMap, bridge: cleanBridge, arAct, descByKey };
   return DG_IDX;
 }
 
@@ -2199,9 +2202,21 @@ function dgEffForm(r){
   if(/inhaler|inh\.|aerosol|rotacap|diskus|nebule|nebulizer|turbuhaler|aerolizer|metered/.test(nm)) return 'بخاخ';
   return r? r.form : '';
 }
+function dgDescKey(i){
+  const r = DG_ROWS[i]; if(!r) return '';
+  const str = String(r[5]||'').trim().toLowerCase();
+  return dgPackKey(r[0]) + '#' + str + '#' + dgFormGroup(r[4]);
+}
+function dgDescFor(i){
+  const D = window.DRUG_DESC || {};
+  if(D[i]) return D[i];
+  const idx = DG_IDX;
+  if(!idx || !idx.descByKey) return null;
+  return idx.descByKey.get(dgDescKey(i)) || null;
+}
 function dgUseBlock(r, i){
   const inds = dgIndFor(r.active, dgEffForm(r));
-  const desc = (i!==undefined && window.DRUG_DESC) ? window.DRUG_DESC[i] : null;
+  const desc = (i!==undefined) ? dgDescFor(i) : null;
   if(!inds && !desc){
     return `<div class="dg-use dg-use-none">بيستخدم في إيه: الملخص مش متوفر</div>`;
   }
@@ -2254,8 +2269,24 @@ function dgRenderResults(root){
     ? `<div class="dg-count">أدوية فيها مادة فعالة: <b>${esc(q)}</b> — ${res.total} صنف</div>`
     : `<div class="dg-count">${res.total>res.rows.length ? ('أول '+res.rows.length+' من '+res.total) : (res.total+' نتيجة')}</div>`;
   const showCombo = (res.mode === 'active');
-  box.innerHTML = head + res.rows.map(i=>{
+  const groups = new Map();
+  for(const i of res.rows){
+    const k = dgDescKey(i);
+    if(!groups.has(k)) groups.set(k, []);
+    groups.get(k).push(i);
+  }
+  const packNums = (list) => {
+    const nums = [];
+    for(const i of list){
+      const m = String(DG_ROWS[i][0]||'').toLowerCase().match(/\b(\d{1,3})\s*(?:f\.?c\.?\s*)?(?:tabs?|tablets?|caps?|sachets?|supp|amp|vial|doses?)\b/);
+      if(m && nums.indexOf(Number(m[1]))<0) nums.push(Number(m[1]));
+    }
+    return nums.sort((a,b)=>a-b);
+  };
+  box.innerHTML = head + Array.from(groups.values()).map(list=>{
+    const i = list[0];
     const r = dgRow(i);
+    const nums = packNums(list);
     return `<div class="item-card dg-res" data-i="${i}" role="button" tabindex="0">
       <div class="top-row">
         <div style="min-width:0;flex:1;">
@@ -2265,6 +2296,7 @@ function dgRenderResults(root){
         ${(showCombo && dgIsCombo(r.active))? '<span class="badge grey">مركب</span>':''}
       </div>
       <div class="dg-act" dir="ltr">${esc(dgActiveLabel(r.active))}</div>
+      ${(nums.length>1? `<div class="dg-packs">متاح بأحجام: ${nums.join(' / ')}</div>`:'')}
       ${dgUseBlock(r, i)}
     </div>`;
   }).join('');
@@ -2346,7 +2378,7 @@ function dgLoadExtra(){
   if(window.__dgExtraLoading || window.DRUGS_EXTRA) return;
   window.__dgExtraLoading = true;
   const sc = document.createElement('script');
-  sc.src = 'drugs-extra.js?v=1797632221';
+  sc.src = 'drugs-extra.js?v=1797632498';
   sc.onload = ()=>{
     try{
       if(window.DRUGS_EXTRA && window.DRUGS_EXTRA.length){
@@ -2378,6 +2410,7 @@ function mountDrugsTab(root){
 .dg-use-k{font-size:11px;font-weight:700;color:#0b6b52;margin-top:4px}
 .dg-use-part{font-size:10px;color:#8a6d3b;font-weight:400}
 .dg-use-ar{border-top:1px solid #e2e8e5;padding-top:7px;margin-top:7px;font-size:12.5px;line-height:1.7;color:#1f3b33}
+.dg-packs{font-size:11px;color:#5a6b64;margin-top:4px}
 .dg-use-foot{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:6px;}
   .dg-tr{background:var(--primary-light);color:var(--primary-dark);border:1px solid var(--border);border-radius:14px;
     padding:3px 10px;font-family:'Cairo',sans-serif;font-size:11px;font-weight:700;cursor:pointer;}
