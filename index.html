@@ -2167,16 +2167,17 @@ function dgPaintSearch(root){
   dgRenderResults(root);
 }
 
-function dgIndFor(active){
+function dgIndFor(active, form){
   const parts = dgBaseParts(active).filter(Boolean);
   if(!parts.length) return null;
   const map = window.DRUG_IND || {};
-  const hit = parts.filter(p=>map[p]);
+  const fg = (form!==undefined) ? dgFormGroup(form) : '';
+  const hit = parts.map(p=>[p, (fg && map[p+'#'+fg]) || map[p]]).filter(x=>x[1]);
   if(!hit.length) return null;
-  return hit.slice(0,3).map(k=>({k:k, v:map[k]}));
+  return hit.slice(0,3).map(x=>({k:x[0], v:x[1]}));
 }
 function dgUseBlock(r, i){
-  const inds = dgIndFor(r.active);
+  const inds = dgIndFor(r.active, r.form);
   const foot = `<div class="dg-use-foot"><span class="dg-src">ملخص آلي — راجع النشرة</span></div>`;
   if(inds){
     const parts = dgBaseParts(r.active).filter(Boolean);
