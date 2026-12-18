@@ -395,9 +395,9 @@
 </div>
 <div id="toast"></div>
 
-<script src="drugs-data.js?v=1797631168"></script>
-<script src="drugs-indications.js?v=1797631168"></script>
-<script src="drugs-desc.js?v=1797631168"></script>
+<script src="drugs-data.js?v=1797631856"></script>
+<script src="drugs-indications.js?v=1797631856"></script>
+<script src="drugs-desc.js?v=1797631856"></script>
 <script>
 /* ================= SUPABASE & LOCAL SYNC CONFIG ================= */
 const PREVIEW_MODE = true;
@@ -1903,7 +1903,7 @@ function dgRefreshRows(){
     window.__dgLoading = true;
     const sc = document.createElement('script');
     sc.src = 'drugs-data.js?v=' + Date.now();
-    sc.onload = ()=>{ window.__dgLoading = false; const box = document.querySelector('#dgResults'); if(box && dgState.q) dgRenderResults(document); };
+    sc.onload = ()=>{ window.__dgLoading = false; const box = document.querySelector('#dgResults'); if(box && dgState.q) dgRenderResults(document); dgLoadExtra(); };
     sc.onerror = ()=>{ window.__dgLoading = false; };
     document.body.appendChild(sc);
   }
@@ -2167,6 +2167,7 @@ function dgPaintSearch(root){
   let t=null;
   inp.addEventListener('input', ()=>{ dgState.q = inp.value; clearTimeout(t); t=setTimeout(()=>dgRenderResults(root), 80); });
   dgRenderResults(root);
+  dgLoadExtra();
 }
 
 function dgIndFor(active, form){
@@ -2341,6 +2342,24 @@ function dgOpenDetail(root, i){
   window.scrollTo({top:0,behavior:'auto'});
 }
 
+function dgLoadExtra(){
+  if(window.__dgExtraLoading || window.DRUGS_EXTRA) return;
+  window.__dgExtraLoading = true;
+  const sc = document.createElement('script');
+  sc.src = 'drugs-extra.js?v='1797631856';
+  sc.onload = ()=>{
+    try{
+      if(window.DRUGS_EXTRA && window.DRUGS_EXTRA.length){
+        DG_ROWS = DG_ROWS.concat(window.DRUGS_EXTRA);
+        if(window.DRUG_DESC_EXTRA){ window.DRUG_DESC = Object.assign(window.DRUG_DESC||{}, window.DRUG_DESC_EXTRA); }
+        DG_IDX = null;
+        const box = document.querySelector('#dgResults');
+        if(box && dgState.q) dgRenderResults(document);
+      }
+    }catch(e){}
+  };
+  document.body.appendChild(sc);
+}
 function mountDrugsTab(root){
   if(dgState.view==='detail' && dgState.id>=0) dgOpenDetail(root, dgState.id);
   else dgRenderSearch(root);
