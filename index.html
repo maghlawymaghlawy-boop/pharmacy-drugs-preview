@@ -2239,6 +2239,7 @@ function mountDrugsTab(root){
   document.head.appendChild(st);
 })();
 
+window.addEventListener('hashchange', function(){ dgApplyHash(); });
 function dgApplyHash(){
   const h = location.hash || '';
   if(h.indexOf('#drug?')===0){
@@ -2257,7 +2258,7 @@ function dgApplyHash(){
 /* INITIALIZE APP */
 async function initApp(){
   initNightMode();
-  if(typeof PREVIEW_MODE !== 'undefined' && PREVIEW_MODE){ const b=document.getElementById('pvBanner'); if(b) b.style.display='block'; }
+  if(typeof PREVIEW_MODE !== 'undefined' && PREVIEW_MODE){ const b=document.getElementById('pvBanner'); if(b) b.style.display='block'; if(!location.hash) state.activeTab='drugs'; }
   dgApplyHash();
   renderTabsNav();
   await pullCatalog();
