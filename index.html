@@ -395,9 +395,9 @@
 </div>
 <div id="toast"></div>
 
-<script src="drugs-data.js?v=1797632498"></script>
-<script src="drugs-indications.js?v=1797632498"></script>
-<script src="drugs-desc.js?v=1797632498"></script>
+<script src="drugs-data.js?v=1797632616"></script>
+<script src="drugs-indications.js?v=1797632616"></script>
+<script src="drugs-desc.js?v=1797632616"></script>
 <script>
 /* ================= SUPABASE & LOCAL SYNC CONFIG ================= */
 const PREVIEW_MODE = true;
@@ -2121,7 +2121,7 @@ function dgClean(s){
 const DG_FORM_SYN = {syr:'syrup', tab:'tablet', tabs:'tablet', cap:'capsule', caps:'capsule', susp:'suspension',
   amp:'ampoule', amps:'ampoule', supp:'suppository', sach:'sachet', sachs:'sachet', fct:'tablet', fc:'tablet'};
 function dgPackKey(en){
-  let toks = dgNorm(en).split(' ').filter(t => t && !/^\d{2,}$/.test(t) && !/^\d+(ml|mg|gm|mcg|g|iu)$/.test(t) && !/^(ml|mg|gm|mcg|g|iu)$/.test(t));
+  let toks = dgNorm(en).split(' ').filter(t => t && !/^\d+$/.test(t) && !/^\d+(ml|mg|gm|mcg|g|iu)$/.test(t) && !/^(ml|mg|gm|mcg|g|iu)$/.test(t));
   toks = toks.map(t => DG_FORM_SYN[t] || t);
   return Array.from(new Set(toks)).sort().join(' ');
 }
@@ -2378,7 +2378,7 @@ function dgLoadExtra(){
   if(window.__dgExtraLoading || window.DRUGS_EXTRA) return;
   window.__dgExtraLoading = true;
   const sc = document.createElement('script');
-  sc.src = 'drugs-extra.js?v=1797632498';
+  sc.src = 'drugs-extra.js?v=1797632616';
   sc.onload = ()=>{
     try{
       if(window.DRUGS_EXTRA && window.DRUGS_EXTRA.length){
