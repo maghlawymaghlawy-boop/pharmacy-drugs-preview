@@ -396,6 +396,7 @@
 <div id="toast"></div>
 
 <script src="drugs-data.js"></script>
+<script src="drugs-indications.js"></script>
 <script>
 /* ================= SUPABASE & LOCAL SYNC CONFIG ================= */
 const PREVIEW_MODE = true;
@@ -2134,6 +2135,49 @@ function dgPaintSearch(root){
   dgRenderResults(root);
 }
 
+function dgIndFor(active){
+  const parts = dgBaseParts(active).filter(Boolean);
+  if(!parts.length) return null;
+  const map = window.DRUG_IND || {};
+  const hit = parts.filter(p=>map[p]);
+  if(!hit.length) return null;
+  return hit.slice(0,3).map(k=>({k:k, v:map[k]}));
+}
+function dgUseBlock(r){
+  const inds = dgIndFor(r.active);
+  if(!inds){
+    return `<div class="dg-use dg-use-none">بيستخدم في إيه: الملخص مش متوفر</div>`;
+  }
+  const parts = dgBaseParts(r.active).filter(Boolean);
+  const partial = inds.length < parts.length;
+  const multi = inds.length > 1;
+  const lines = inds.map(o=>`
+      ${multi?`<div class="dg-use-k" dir="ltr">${esc(o.k)}</div>`:''}
+      <div class="dg-use-txt" dir="ltr" data-en="${esc(o.v[0])}" data-ar="${esc(o.v[1])}">${esc(o.v[0])}</div>`).join('');
+  return `<div class="dg-use">
+    <div class="dg-use-h">بيستخدم في إيه${partial?' <span class="dg-use-part">(المواد المغطاة)</span>':''}</div>
+    <div class="dg-use-body">${lines}</div>
+    <div class="dg-use-foot">
+      <button class="dg-tr" type="button">ترجم للعربي</button>
+      <span class="dg-src">المصدر: openFDA · ملخص آلي — راجع النشرة</span>
+    </div>
+  </div>`;
+}
+function dgWireUseToggles(box){
+  box.querySelectorAll('.dg-tr').forEach(btn=>{
+    btn.onclick = (ev)=>{
+      ev.stopPropagation();
+      const wrap = btn.closest('.dg-use');
+      const showAr = btn.dataset.mode !== 'ar';
+      wrap.querySelectorAll('.dg-use-txt').forEach(txt=>{
+        txt.textContent = showAr ? txt.dataset.ar : txt.dataset.en;
+        txt.dir = showAr ? 'rtl' : 'ltr';
+      });
+      btn.dataset.mode = showAr ? 'ar' : 'en';
+      btn.textContent = showAr ? 'اقرأ بالإنجليزي' : 'ترجم للعربي';
+    };
+  });
+}
 function dgRenderResults(root){
   const box = root.querySelector('#dgResults');
   if(!box) return;
@@ -2156,12 +2200,14 @@ function dgRenderResults(root){
         ${(showCombo && dgIsCombo(r.active))? '<span class="badge grey">مركب</span>':''}
       </div>
       <div class="dg-act" dir="ltr">${esc(dgActiveLabel(r.active))}</div>
+      ${dgUseBlock(r)}
     </div>`;
   }).join('');
+  dgWireUseToggles(box);
   box.querySelectorAll('.dg-res').forEach(el=>{
-    const go = ()=> dgOpenDetail(root, Number(el.dataset.i));
+    const go = (e)=>{ if(e.target && e.target.closest && e.target.closest('.dg-tr')) return; dgOpenDetail(root, Number(el.dataset.i)); };
     el.onclick = go;
-    el.onkeydown = (e)=>{ if(e.key==='Enter'||e.key===' ') go(); };
+    el.onkeydown = (e)=>{ if(e.key==='Enter'||e.key===' ') dgOpenDetail(root, Number(el.dataset.i)); };
   });
 }
 
@@ -2233,6 +2279,17 @@ function mountDrugsTab(root){
   if(document.getElementById('dgStyle')) return;
   const st=document.createElement('style'); st.id='dgStyle';
   st.textContent = `
+  .dg-use{margin-top:9px;border-top:1px dashed var(--border);padding-top:8px;}
+  .dg-use-h{font-size:11.5px;font-weight:800;color:var(--primary-dark);margin-bottom:3px;}
+  .dg-use-txt{font-size:12px;line-height:1.55;color:var(--text);}
+  .dg-use-line{display:block;margin:2px 0}
+.dg-use-k{font-size:11px;font-weight:700;color:#0b6b52;margin-top:4px}
+.dg-use-part{font-size:10px;color:#8a6d3b;font-weight:400}
+.dg-use-foot{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:6px;}
+  .dg-tr{background:var(--primary-light);color:var(--primary-dark);border:1px solid var(--border);border-radius:14px;
+    padding:3px 10px;font-family:'Cairo',sans-serif;font-size:11px;font-weight:700;cursor:pointer;}
+  .dg-src{font-size:10px;color:var(--muted);}
+  .dg-use-none{font-size:11px;color:var(--muted);border-top:1px dashed var(--border);}
   .dg-screen-title{font-size:16px;font-weight:800;color:var(--primary-dark);margin:0 2px 10px;}
   .dg-hint{font-size:12px;color:var(--muted);margin-top:8px;}
   .dg-chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px;}
