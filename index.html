@@ -395,9 +395,9 @@
 </div>
 <div id="toast"></div>
 
-<script src="drugs-data.js?v=1797629684"></script>
-<script src="drugs-indications.js?v=1797629684"></script>
-<script src="drugs-desc.js?v=1797629684"></script>
+<script src="drugs-data.js?v=1797630353"></script>
+<script src="drugs-indications.js?v=1797630353"></script>
+<script src="drugs-desc.js?v=1797630353"></script>
 <script>
 /* ================= SUPABASE & LOCAL SYNC CONFIG ================= */
 const PREVIEW_MODE = true;
@@ -2187,8 +2187,13 @@ function dgIndFor(active, form){
   if(!hit.length) return null;
   return hit.slice(0,3).map(x=>({k:x[0], v:x[1]}));
 }
+function dgEffForm(r){
+  const nm = String((r&&r.en)||'').toLowerCase();
+  if(/inhaler|inh\.|aerosol|rotacap|diskus|nebule|nebulizer|turbuhaler|aerolizer|metered/.test(nm)) return 'بخاخ';
+  return r? r.form : '';
+}
 function dgUseBlock(r, i){
-  const inds = dgIndFor(r.active, r.form);
+  const inds = dgIndFor(r.active, dgEffForm(r));
   const desc = (i!==undefined && window.DRUG_DESC) ? window.DRUG_DESC[i] : null;
   if(!inds && !desc){
     return `<div class="dg-use dg-use-none">بيستخدم في إيه: الملخص مش متوفر</div>`;
