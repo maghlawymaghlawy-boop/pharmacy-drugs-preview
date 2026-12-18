@@ -395,9 +395,9 @@
 </div>
 <div id="toast"></div>
 
-<script src="drugs-data.js?v=1797632724"></script>
-<script src="drugs-indications.js?v=1797632724"></script>
-<script src="drugs-desc.js?v=1797632724"></script>
+<script src="drugs-data.js?v=1797633022"></script>
+<script src="drugs-indications.js?v=1797633022"></script>
+<script src="drugs-desc.js?v=1797633022"></script>
 <script>
 /* ================= SUPABASE & LOCAL SYNC CONFIG ================= */
 const PREVIEW_MODE = true;
@@ -2054,7 +2054,7 @@ function dgBuild(){
   }
   const descByKey = new Map();
   const D0 = window.DRUG_DESC || {};
-  for(let i=0;i<n;i++){ const d = D0[i]; if(!d) continue; const k = dgDescKey(i); if(k && !descByKey.has(k)) descByKey.set(k, d); }
+  for(let i=0;i<n;i++){ const d = D0[i]; if(!d) continue; const k = dgFuzzyKey(i); if(k && !descByKey.has(k)) descByKey.set(k, d); const k2 = dgDescKey(i); if(k2 && !descByKey.has(k2)) descByKey.set(k2, d); }
   DG_IDX = { srch, name, eq, eqFull, byActive, eqMap, bridge: cleanBridge, arAct, descByKey };
   return DG_IDX;
 }
@@ -2207,12 +2207,17 @@ function dgDescKey(i){
   const str = String(r[5]||'').trim().toLowerCase();
   return dgPackKey(r[0]) + '#' + str + '#' + dgFormGroup(r[4]);
 }
+function dgFuzzyKey(i){
+  const r = DG_ROWS[i]; if(!r) return '';
+  const toks = dgPackKey(r[0]).split(' ').map(t=>t.slice(0,6)).sort();
+  return toks.join(' ') + '#' + String(r[5]||'').trim().toLowerCase() + '#' + dgFormGroup(r[4]);
+}
 function dgDescFor(i){
   const D = window.DRUG_DESC || {};
   if(D[i]) return D[i];
   const idx = DG_IDX;
   if(!idx || !idx.descByKey) return null;
-  return idx.descByKey.get(dgDescKey(i)) || null;
+  return idx.descByKey.get(dgFuzzyKey(i)) || idx.descByKey.get(dgDescKey(i)) || null;
 }
 function dgUseBlock(r, i){
   const inds = dgIndFor(r.active, dgEffForm(r));
@@ -2268,7 +2273,7 @@ function dgRenderResults(root){
   const showCombo = (res.mode === 'active');
   const groups = new Map();
   for(const i of res.rows){
-    const k = dgDescKey(i);
+    const k = dgFuzzyKey(i);
     if(!groups.has(k)) groups.set(k, []);
     groups.get(k).push(i);
   }
@@ -2379,7 +2384,7 @@ function dgLoadExtra(){
   if(window.__dgExtraLoading || window.DRUGS_EXTRA) return;
   window.__dgExtraLoading = true;
   const sc = document.createElement('script');
-  sc.src = 'drugs-extra.js?v=1797632724';
+  sc.src = 'drugs-extra.js?v=1797633022';
   sc.onload = ()=>{
     try{
       if(window.DRUGS_EXTRA && window.DRUGS_EXTRA.length){
