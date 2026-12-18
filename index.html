@@ -2024,7 +2024,9 @@ function dgBuild(){
     const bparts = dgBaseParts(r[3]);
     name[i] = [en, ar, ar2];
     srch[i] = (ar + ' ' + en + ' ' + ar2 + ' ' + ac).trim();
-    eq[i] = bparts.join('+') + '#' + dgFormGroup(r[4]);
+    const fRaw = String(r[4]||'').trim();
+    eq[i] = (bparts.length === 0) ? ('__none__' + i)
+          : (fRaw ? (bparts.join('+') + '#' + dgFormGroup(fRaw)) : ('__noform__' + i));
     eqFull[i] = parts.join('+') + '#' + (r[4]||'');
     for(const p of parts){
       if(!byActive.has(p)) byActive.set(p, []);
@@ -2259,7 +2261,9 @@ function dgOpenDetail(root, i){
   const idx = dgBuild();
   const cur = DG_ROWS[i];
   const curStr = (cur[5]||'').trim();
-  const sibsAll = (idx.eqMap.get(idx.eq[i])||[]).filter(x=>x!==i);
+  const noActive = dgBaseParts(cur[3]).length === 0;
+  const noForm = !String(cur[4]||'').trim();
+  const sibsAll = noActive ? [] : (idx.eqMap.get(idx.eq[i])||[]).filter(x=>x!==i);
   const sameStr = [], diffStr = [];
   for(const x of sibsAll){
     const st = (DG_ROWS[x][5]||'').trim();
@@ -2288,7 +2292,7 @@ function dgOpenDetail(root, i){
     </div>
     <div class="card">${dgUseBlock(r, i)}</div>
     <div class="card">
-      <p class="section-title" style="margin-bottom:8px;flex-wrap:wrap;gap:4px;">المثائل <span class="dg-sub">نفس المادة الفعالة + نفس الشكل · ${sibs.length} صنف</span></p>
+      <p class="section-title" style="margin-bottom:8px;flex-wrap:wrap;gap:4px;">المثائل <span class="dg-sub">${noActive? 'المادة الفعالة غير محددة' : ('نفس المادة الفعالة + نفس الشكل · '+sibs.length+' صنف')}</span></p>
       ${ sibs.length
           ? sibs.slice(0,40).map(x=>{ const s=dgRow(x);
               const st=(DG_ROWS[x][5]||'').trim();
@@ -2300,7 +2304,11 @@ function dgOpenDetail(root, i){
                 <div class="sub" dir="rtl">${esc(s.ar||'')}${s.comp? ' · '+esc(s.comp):''}${diff? ' · <span dir="ltr">'+esc(st)+'</span>':''}</div>
               </div>`; }).join('')
             + (sibs.length>40? `<div class="dg-more">+${sibs.length-40} صنف تاني بنفس التركيبة</div>`:'')
-          : `<div class="empty-state">مفيش مثيل مطابق (نفس المادة الفعالة + نفس الشكل) في الداتا.</div>` }
+          : (noActive
+              ? `<div class="empty-state">المادة الفعالة غير محددة — مش ممكن تحديد المثائل.</div>`
+              : (noForm
+                  ? `<div class="empty-state">الشكل الدوائي غير محدد — مش ممكن تحديد المثائل بدقة.</div>`
+                  : `<div class="empty-state">مفيش مثيل مطابق (نفس المادة الفعالة + نفس الشكل) في الداتا.</div>`)) }
     </div>
     ${dgFoot()}
   `;
