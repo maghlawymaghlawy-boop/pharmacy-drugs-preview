@@ -395,9 +395,9 @@
 </div>
 <div id="toast"></div>
 
-<script src="drugs-data.js?v=1797631982"></script>
-<script src="drugs-indications.js?v=1797631982"></script>
-<script src="drugs-desc.js?v=1797631982"></script>
+<script src="drugs-data.js?v=1797632095"></script>
+<script src="drugs-indications.js?v=1797632095"></script>
+<script src="drugs-desc.js?v=1797632095"></script>
 <script>
 /* ================= SUPABASE & LOCAL SYNC CONFIG ================= */
 const PREVIEW_MODE = true;
@@ -2005,7 +2005,7 @@ const DG_FORM_GROUP = {
   'نقط':'drops',
   'بخاخ':'spray', 'بخاخ استنشاق':'spray',
   'شامبو':'wash', 'صابون':'wash',
-  'محلول':'solution', 'لبوس':'suppository', 'لاصق':'patch'
+  'محلول':'solution', 'لبوس':'suppository', 'لاصق':'patch', 'غسول':'mouth', 'غسول فم':'mouth'
 };
 function dgFormGroup(f){
   const k = String(f||'').trim();
@@ -2346,7 +2346,7 @@ function dgLoadExtra(){
   if(window.__dgExtraLoading || window.DRUGS_EXTRA) return;
   window.__dgExtraLoading = true;
   const sc = document.createElement('script');
-  sc.src = 'drugs-extra.js?v=1797632059';
+  sc.src = 'drugs-extra.js?v=1797632095';
   sc.onload = ()=>{
     try{
       if(window.DRUGS_EXTRA && window.DRUGS_EXTRA.length){
