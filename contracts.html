@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>تعليمات صرف التعاقدات | مساعد التعاقدات</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@300;400;600;700&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="contracts.css" />
+<!-- داخل تبويب مساعد التعاقدات: الصفحة بتتفتح جوه إطار، فالهيدر يبقى سطر واحد والصناديق تترتب تحت بعضها على الشاشات الضيقة -->
+<style>
+  /* ===== تبويب مساعد التعاقدات: نفس هوية موقع مساعد الصيدلية (أخضر، نفس الزراير والكروت والحواف) ===== */
+  html.embedded{
+    --site-primary:#0F5C4A; --site-primary-dark:#0A4436; --site-primary-light:#E4F0EC;
+    --site-bg:#F5F4F0; --site-surface:#FFFFFF; --site-card:#E9F1ED;
+    --site-text:#1F2A27; --site-muted:#6E7B77; --site-border:#D0DFC6;
+    --site-warn:#B9791E; --site-warn-bg:#FBF1E1; --site-warn-border:#E8D3AE;
+    --site-radius:14px; --site-radius-sm:9px;
+    /* توكيدات التطبيق نفسه على نفس البالته */
+    --ice-50:#F5F4F0; --ice-100:#E4F0EC; --ice-200:#D0DFC6; --ice-300:#B9D2C6;
+    --ink:#1F2A27; --ink-soft:#6E7B77; --line:#D0DFC6; --white:#FFFFFF;
+    --brand:#0F5C4A; --warn:#B9791E; --warn-bg:#FBF1E1; --warn-line:#E8D3AE; --ok:#2E7D5B;
+    --shadow:none;
+  }
+  html.embedded.theme-dark{
+    --site-primary:#10B981; --site-primary-dark:#059669; --site-primary-light:#064E3B;
+    --site-bg:#111827; --site-surface:#1F2937; --site-card:#374151;
+    --site-text:#F3F4F6; --site-muted:#9CA3AF; --site-border:#4B5563;
+    --site-warn:#F59E0B; --site-warn-bg:#78350F; --site-warn-border:#92400E;
+    --ice-50:#111827; --ice-100:#1F2937; --ice-200:#4B5563; --ice-300:#6B7280;
+    --ink:#F3F4F6; --ink-soft:#9CA3AF; --line:#4B5563; --white:#1F2937;
+    --brand:#10B981; --warn:#F59E0B; --warn-bg:#78350F; --warn-line:#92400E; --ok:#10B981;
+  }
+  html.embedded body{background:var(--site-bg);color:var(--site-text);min-height:0}
+  html.embedded .wrap{max-width:none;padding:12px 12px 26px}
+
+  /* الهيدر: سطر واحد زي هيدر الموقع */
+  html.embedded .head{flex-direction:row;align-items:center;gap:10px;padding:0 0 10px;border-bottom:1px solid var(--site-border)}
+  html.embedded .brand{display:none}
+  html.embedded .src{flex:1;min-width:0;background:var(--site-primary-light);color:var(--site-primary-dark);
+    border:1px solid var(--site-border);border-radius:var(--site-radius-sm);font-size:12px;font-weight:700;padding:7px 10px}
+  html.embedded .lockBtn{position:static;flex:0 0 auto}
+
+  /* عنوان السؤال زي section-title */
+  html.embedded .ask{margin-top:12px}
+  html.embedded .ask label{display:block;font-size:14px;font-weight:800;color:var(--site-primary-dark);margin-bottom:8px}
+
+  /* الصندوق والزر زي inputs و .btn في الموقع */
+  html.embedded .box{gap:8px}
+  html.embedded textarea{background:var(--site-surface);color:var(--site-text);border:1px solid var(--site-border);
+    border-radius:var(--site-radius-sm);padding:10px 12px;font-size:14px;line-height:1.5;box-shadow:none}
+  html.embedded textarea:focus{outline:2px solid var(--site-primary);outline-offset:1px;border-color:var(--site-border);box-shadow:none}
+  html.embedded #send{background:var(--site-primary);color:#fff;border:0;border-radius:var(--site-radius-sm);
+    padding:11px 18px;font-size:14px;font-weight:800;min-width:84px}
+  html.embedded #send:active{transform:none}
+
+  /* شرائح الشركات: نفس شكل أزرار الموقع الصغيرة */
+  html.embedded .companies{gap:6px;margin-top:10px}
+  html.embedded .chip{background:var(--site-primary-light);color:var(--site-primary-dark);border:1px solid var(--site-border);
+    border-radius:var(--site-radius-sm);padding:6px 11px;font-size:12.5px;font-weight:700}
+  html.embedded .chip:hover{background:var(--site-primary-light);border-color:var(--site-primary)}
+  html.embedded .chip.on{background:var(--site-primary);color:#fff;border-color:var(--site-primary)}
+
+  /* الأسئلة الشائعة */
+  html.embedded .samples{margin-top:18px}
+  html.embedded .samples h2{font-size:14px;font-weight:800;color:var(--site-primary-dark);margin:0 0 8px}
+  html.embedded .chips{gap:6px}
+  html.embedded .samples .chip{background:var(--site-surface);color:var(--site-text);font-weight:600}
+
+  /* كروت الإجابات زي كروت الموقع */
+  html.embedded .answers{gap:10px;margin-top:14px}
+  html.embedded .card{background:var(--site-surface);border:1px solid var(--site-border);border-radius:var(--site-radius);
+    padding:12px;box-shadow:none}
+  html.embedded .card h3{font-size:14px;font-weight:800;color:var(--site-primary-dark);margin:0 0 6px}
+  html.embedded .card .co{font-size:12px;font-weight:700;color:var(--site-muted)}
+  html.embedded .card p,html.embedded .card li{color:var(--site-text);font-size:13px;line-height:1.6}
+  html.embedded .card .q{color:var(--site-muted);font-size:12px}
+  html.embedded .card.info{background:var(--site-primary-light);border-color:var(--site-border)}
+  html.embedded .card.warn{background:var(--site-warn-bg);border-color:var(--site-warn-border)}
+  html.embedded .card.warn h3{color:var(--site-warn)}
+  html.embedded .card details summary{color:var(--site-primary-dark);font-weight:700}
+
+  /* البنود المرقّمة جوه الإجابة */
+  html.embedded .candRow{background:var(--site-surface);border:1px solid var(--site-border);border-radius:var(--site-radius-sm);padding:10px 11px}
+  html.embedded .candRow:hover{background:var(--site-primary-light)}
+  html.embedded .candNum{background:var(--site-primary-light);color:var(--site-primary-dark);border-radius:6px;font-weight:800}
+  html.embedded .candTopic{color:var(--site-primary-dark);font-weight:800}
+  html.embedded .candLine{color:var(--site-text)}
+  html.embedded .foot{color:var(--site-muted);font-size:11px;border-top:1px solid var(--site-border);margin-top:16px;padding-top:10px}
+
+  @media (max-width:560px){
+    html.embedded .wrap{padding:10px 10px 24px}
+    html.embedded .box{flex-direction:column;align-items:stretch}
+    html.embedded textarea{min-width:0;width:100%;min-height:98px}
+    html.embedded #send{width:100%}
+  }
+</style>
+<script>if (window.self !== window.top) document.documentElement.className += ' embedded';</script>
+</head>
+<body>
+<div class="wrap" id="appWrap" hidden>
+  <header class="head">
+    <div class="brand">
+      <div class="logo">ص</div>
+      <div>
+        <h1>مساعد التعاقدات</h1>
+        <p class="sub">تعليمات صرف التعاقدات — صيدلية الطرشوبي 16130</p>
+      </div>
+    </div>
+    <div class="src" id="srcLine">جاري التحميل…</div>
+  </header>
+
+  <main>
+    <section class="ask">
+      <label for="q">اسأل عن أي شركة أو أي إجراء في الصرف</label>
+      <div class="box">
+        <textarea id="q" rows="2" placeholder="مثال: العميل مش معاه الكارنيه، أعمل إيه؟ / صلاحية الصرف عند أكسا كام يوم؟"></textarea>
+        <button id="send" type="button" aria-label="اسأل">اسأل</button>
+      </div>
+      <div class="companies" id="companyChips"></div>
+    </section>
+
+    <section id="answers" class="answers" aria-live="polite"></section>
+
+    <!-- قائمة الأسئلة الشائعة اتشالت بطلب صريح؛ الحاوية فاضية ومخفية عشان المحرك يفضل شغال -->
+    <div id="sampleChips" hidden></div>
+  </main>
+
+  <footer class="foot">
+    <span id="footSrc"></span>
+  </footer>
+</div>
+<script src="contracts.js"></script>
+</body>
+</html>

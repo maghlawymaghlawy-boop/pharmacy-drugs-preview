@@ -1,0 +1,2318 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1">
+<title>لوحة تحكم الصيدلية - النسخة النهائية المحدثة</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<!-- مكتبة قراءة وتصدير الـ Excel -->
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<style>
+  :root{
+    --primary:#0F5C4A;
+    --primary-dark:#0A4436;
+    --primary-light:#E4F0EC;
+    --bg:#F5F4F0;
+    --surface:#FFFFFF;
+    --card-bg:#E9F1ED;
+    --text:#1F2A27;
+    --muted:#6E7B77;
+    --danger:#B8443A;
+    --danger-light:#FBEAE8;
+    --success:#2E7D5B;
+    --success-light:#E7F5EE;
+    --warning:#B9791E;
+    --warning-light:#FBF1E1;
+    --border:#D0DFC6;
+    --radius:14px;
+    --radius-sm:9px;
+  }
+
+  body.dark-mode {
+    --primary:#10B981;
+    --primary-dark:#059669;
+    --primary-light:#064E3B;
+    --bg:#111827;
+    --surface:#1F2937;
+    --card-bg:#374151;
+    --text:#F3F4F6;
+    --muted:#9CA3AF;
+    --danger:#EF4444;
+    --danger-light:#7F1D1D;
+    --success:#10B981;
+    --success-light:#064E3B;
+    --warning:#F59E0B;
+    --warning-light:#78350F;
+    --border:#4B5563;
+  }
+
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    font-family:'Cairo',sans-serif;
+    background:var(--bg);
+    color:var(--text);
+    min-height:100vh;
+    -webkit-tap-highlight-color:transparent;
+    transition: background 0.3s, color 0.3s;
+  }
+  #app{
+    max-width:620px;
+    margin:0 auto;
+    min-height:100vh;
+    background:var(--bg);
+    display:flex;
+    flex-direction:column;
+  }
+  header.top{
+    background:var(--primary);
+    color:#fff;
+    padding:18px 18px 14px;
+    position:sticky;
+    top:0;
+    z-index:20;
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+  }
+  header.top h1{margin:0;font-size:19px;font-weight:800;}
+  header.top p{margin:2px 0 0;font-size:12.5px;opacity:.85;font-weight:500;}
+  
+  .night-mode-btn {
+    background: rgba(255,255,255,0.2);
+    border: none;
+    color: #fff;
+    padding: 6px 10px;
+    border-radius: 8px;
+    cursor: pointer;
+    font-family: 'Cairo', sans-serif;
+    font-size: 13px;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    white-space: nowrap;
+  }
+
+  nav.tabs{
+    display:flex;
+    overflow-x:auto;
+    gap:6px;
+    padding:10px 10px 0;
+    background:var(--primary);
+    position:sticky;
+    top:74px;
+    z-index:19;
+    scrollbar-width:none;
+  }
+  nav.tabs::-webkit-scrollbar{display:none;}
+  nav.tabs button{
+    flex:0 0 auto;
+    background:rgba(255,255,255,.12);
+    color:#fff;
+    border:none;
+    padding:10px 14px;
+    border-radius:10px 10px 0 0;
+    font-family:'Cairo',sans-serif;
+    font-size:13px;
+    font-weight:600;
+    cursor:pointer;
+    white-space:nowrap;
+    opacity:.75;
+  }
+  nav.tabs button.active{
+    background:var(--bg);
+    color:var(--primary-dark);
+    opacity:1;
+  }
+  main{flex:1;padding:16px;padding-bottom:40px;}
+  .card{
+    background:var(--surface);
+    border:1px solid var(--border);
+    border-radius:var(--radius);
+    padding:14px;
+    margin-bottom:12px;
+  }
+  .section-title{
+    font-size:14px;
+    font-weight:800;
+    color:var(--primary-dark);
+    margin:0 0 10px;
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+  }
+  .section-title .actions{display:flex;gap:6px;}
+  .section-title button.refresh, .section-title button.export-btn{
+    font-size:12px;
+    font-weight:700;
+    color:var(--primary-dark);
+    background:var(--primary-light);
+    border:1px solid var(--border);
+    border-radius:6px;
+    cursor:pointer;
+    padding:4px 8px;
+  }
+  label{
+    display:block;
+    font-size:12.5px;
+    font-weight:700;
+    color:var(--primary-dark);
+    margin:10px 0 4px;
+  }
+  label:first-child{margin-top:0;}
+  input[type=text],input[type=tel],input[type=number],input[type=search],select,textarea,input[type=file]{
+    width:100%;
+    padding:10px 12px;
+    border:1px solid var(--border);
+    border-radius:var(--radius-sm);
+    font-family:'Cairo',sans-serif;
+    font-size:14px;
+    background:var(--surface);
+    color:var(--text);
+  }
+  input:focus,select:focus,textarea:focus{outline:2px solid var(--primary);outline-offset:1px;}
+  .row{display:flex;gap:8px;}
+  .row > *{flex:1;min-width:0;}
+  .btn{
+    display:inline-flex;
+    align-items:center;
+    justify-content:center;
+    gap:6px;
+    background:var(--primary);
+    color:#fff;
+    border:none;
+    padding:11px 16px;
+    border-radius:var(--radius-sm);
+    font-family:'Cairo',sans-serif;
+    font-size:14px;
+    font-weight:700;
+    cursor:pointer;
+    width:100%;
+    margin-top:12px;
+  }
+  .btn.secondary{background:var(--primary-light);color:var(--primary-dark);}
+  .btn.ghost{background:transparent;color:var(--primary-dark);border:1px dashed var(--primary);margin-top:8px;}
+  .btn.danger{background:var(--danger);color:#fff;}
+  .btn.small{width:auto;padding:5px 10px;font-size:12px;margin-top:0;}
+  .searchbar{margin-bottom:8px;}
+  .filters{display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap;}
+  .filters select{flex:1;min-width:120px;font-size:12.5px;padding:8px 10px;}
+  
+  .item-card{
+    background:var(--card-bg);
+    border:1px solid var(--border);
+    border-radius:var(--radius);
+    padding:12px 14px;
+    margin-bottom:10px;
+    box-shadow: 0 2px 4px rgba(0,0,0,0.03);
+  }
+  .item-card .top-row{display:flex;justify-content:space-between;align-items:flex-start;gap:8px;}
+  .item-card .title{font-weight:800;font-size:15px;color:var(--primary-dark);display:flex;align-items:center;gap:6px;}
+  .item-card .sub{font-size:12.5px;color:var(--muted);margin-top:3px;}
+  .badge{display:inline-block;font-size:11.5px;font-weight:700;padding:3px 9px;border-radius:20px;white-space:nowrap;}
+  .badge.red{background:var(--danger-light);color:var(--danger);}
+  .badge.green{background:var(--success-light);color:var(--success);}
+  .badge.amber{background:var(--warning-light);color:var(--warning);}
+  .badge.grey{background:var(--primary-light);color:var(--primary-dark);}
+  
+  .med-list{margin:8px 0 4px;padding-right:20px;font-size:13px;color:var(--text);}
+  .med-list li{margin-bottom:6px;line-height:1.4;}
+
+  .edit-btn-icon{
+    background:none;border:none;cursor:pointer;font-size:16px;padding:2px 4px;color:var(--primary-dark);
+  }
+  .check-row{
+    display:flex;align-items:center;gap:8px;margin-top:10px;padding-top:10px;
+    border-top:1px dashed var(--border);font-size:13px;font-weight:600;cursor:pointer;user-select:none;
+  }
+  .check-row input{width:18px;height:18px;accent-color:var(--primary);cursor:pointer;}
+  .empty-state{text-align:center;color:var(--muted);font-size:13px;padding:24px 10px;}
+  .draft-row{display:flex;gap:6px;margin-bottom:8px;align-items:center;}
+  .draft-row .rm{
+    flex:0 0 auto;background:var(--danger-light);color:var(--danger);border:none;
+    border-radius:8px;width:34px;height:34px;font-size:16px;cursor:pointer;
+  }
+  .modal-overlay{
+    position:fixed;inset:0;background:rgba(15,25,22,.6);display:flex;align-items:center;
+    justify-content:center;z-index:100;padding:20px;
+  }
+  .modal-box{
+    background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:20px;max-width:420px;width:100%;
+    max-height:90vh;overflow-y:auto;text-align:right;color:var(--text);
+  }
+  .modal-box h3{margin-top:0;color:var(--primary-dark);}
+  .modal-actions{display:flex;gap:10px;margin-top:16px;}
+  .modal-actions button{flex:1;margin-top:0;}
+  #toast{
+    position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:var(--primary-dark);
+    color:#fff;padding:10px 18px;border-radius:30px;font-size:13px;font-weight:600;opacity:0;
+    pointer-events:none;transition:opacity .25s;z-index:200;max-width:85%;text-align:center;
+    border:1px solid var(--border);
+  }
+  #toast.show{opacity:1;}
+  .staff-tag{font-size:11.5px;font-weight:700;color:var(--primary);background:var(--primary-light);padding:2px 6px;border-radius:4px;margin-top:4px;display:inline-block;}
+  .note-box{font-size:12.5px;color:var(--warning);background:var(--warning-light);padding:4px 8px;border-radius:6px;margin-top:6px;}
+  .paid-badge{background:var(--success-light);color:var(--success);padding:2px 6px;border-radius:4px;font-size:11.5px;font-weight:700;margin-right:4px;}
+  .unpaid-badge{background:var(--danger-light);color:var(--danger);padding:2px 6px;border-radius:4px;font-size:11.5px;font-weight:700;margin-right:4px;}
+
+  /* ===== side tabs (approved preview): right rail, LNK-style ===== */
+  .acc{display:flex;align-items:flex-start;flex:1;min-height:0;}
+  .rail{
+    flex:none;width:76px;
+    border-inline-end:1.5px solid var(--border);
+    display:flex;flex-direction:column;gap:3px;
+    padding:10px 4px;
+    background:var(--bg);
+    align-self:stretch;
+  }
+  .rit{
+    display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;
+    padding:8px 2px;border:0;background:none;font-family:'Cairo',sans-serif;
+    font-size:10px;font-weight:700;color:var(--muted);
+    border-radius:9px;min-height:64px;line-height:1.2;text-align:center;cursor:pointer;
+    -webkit-tap-highlight-color:transparent;
+  }
+  .rit svg{width:18px;height:18px;flex:none;stroke:currentColor;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;}
+  .rit.on{background:var(--primary-light);color:var(--primary-dark);}
+  main{flex:1;min-width:0;padding:14px 10px 40px;}
+  /* ===== تبويب مساعد التعاقدات: التطبيق جوه إطار معزول عشان مفيش ستايل أو سكريبت يتعارض ===== */
+  #contractsPane{flex:1;min-width:0;padding:14px 10px 40px;}
+  #contractsPane[hidden]{display:none;}
+  #contractsPane iframe{width:100%;display:block;border:0;border-radius:12px;background:var(--bg);
+    height:calc(100dvh - 150px);min-height:440px;}
+  .card{padding:12px;}
+  .section-title button.refresh,.section-title button.export-btn,.section-title .btn.small{font-size:11px;padding:4px 7px;}
+  @media(min-width:900px){
+    #app{max-width:980px;}
+    .rail{width:170px;padding:12px 8px;gap:4px;}
+    .rit{flex-direction:row;align-items:center;justify-content:flex-start;gap:10px;
+         font-size:13px;padding:11px 10px;min-height:46px;text-align:right;width:100%;}
+    .rit svg{width:20px;height:20px;}
+    main{padding:20px 18px 60px;}
+    #contractsPane{padding:20px 18px 60px;}
+    #contractsPane iframe{height:calc(100dvh - 175px);}
+    .card{padding:16px;}
+    .section-title button.refresh,.section-title button.export-btn,.section-title .btn.small{font-size:12px;padding:4px 8px;}
+  }
+  /* ===== الحجوزات: زرار الحفظ فقط جنب حفظ وإرسال للواتساب ===== */
+  .res-actions{display:flex;flex-direction:row;align-items:stretch;gap:9px;margin-top:2px;}
+  .res-actions .btn{flex:1 1 0;min-width:0;width:auto;margin:0;padding:11px 6px;font-size:12.5px;line-height:1.3;text-align:center;}
+  .res-save-only{background:var(--surface);color:var(--primary-dark);border:1.5px solid var(--primary);font-weight:800;}
+  .res-save-hint{margin-top:6px;font-size:11px;line-height:1.45;color:#5F6D68;text-align:center;}
+
+  /* ===== كارت الحجز النشط: حجم ثابت، تفاصيل وردود جوّه الكارت ===== */
+  #resList .item-card{display:flex;flex-direction:column;height:500px;padding:11px 12px;overflow:hidden;}
+  #resList .item-card .res-stamp{flex:0 0 auto;display:flex;align-items:center;gap:4px;margin:0 0 7px;color:#5F6D68;font-size:10.5px;font-weight:700;line-height:1.3;}
+  #resList .item-card .top-row{flex:0 0 auto;gap:6px;}
+  #resList .item-card .title{font-size:13.5px;line-height:1.25;gap:5px;white-space:nowrap;overflow:hidden;}
+  #resList .item-card .title span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+  #resList .item-card .edit-btn-icon{font-size:12px;padding:0 2px;}
+  #resList .item-card .sub{font-size:11.5px;margin-top:2px;}
+  #resList .item-card .staff-tag{font-size:10.5px;padding:1px 6px;margin-top:3px;}
+  #resList .item-card .badge{font-size:10.5px;padding:2px 7px;}
+  #resList .item-card .res-info{flex:0 0 auto;overflow-y:auto;max-height:118px;margin-top:7px;padding-left:2px;}
+  #resList .item-card .med-list{flex:0 0 auto;margin:0;padding-right:16px;font-size:12px;}
+  #resList .item-card .med-list li{margin-bottom:6px;line-height:1.38;font-size:12px;}
+  #resList .item-card .med-list li span{font-size:11px;}
+  #resList .item-card .note-box{font-size:11px;padding:3px 7px;margin-top:5px;}
+
+  #resList .item-card .res-chat{flex:1 1 auto;min-height:0;display:flex;flex-direction:column;justify-content:flex-end;margin-top:auto;padding-top:7px;border-top:1px dashed var(--border);}
+  #resList .item-card .res-reacts{flex:0 0 auto;display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:6px;}
+  #resList .item-card .res-react{display:inline-flex;align-items:center;gap:4px;background:var(--surface);border:1px solid var(--border);border-radius:20px;padding:2px 9px;font-size:12px;font-weight:700;color:var(--text);cursor:pointer;}
+  #resList .item-card .res-react.on{background:var(--primary-light);border-color:var(--primary);color:var(--primary-dark);}
+  #resList .item-card .res-react-add{background:none;border:1px dashed var(--border);border-radius:20px;height:24px;padding:0 8px;color:var(--muted);font-size:13px;line-height:1;cursor:pointer;}
+  #resList .item-card .res-palette{display:flex;gap:6px;align-items:center;}
+  #resList .item-card .res-palette[hidden]{display:none;}
+  #resList .item-card .res-count{margin-right:auto;font-size:10px;font-weight:700;color:#5F6D68;}
+
+  #resList .item-card .res-thread{flex:0 1 auto;min-height:0;max-height:200px;overflow-y:auto;display:flex;flex-direction:column;gap:5px;margin-bottom:6px;padding-left:4px;scrollbar-width:thin;scrollbar-color:#BFD5C8 transparent;
+    -webkit-mask-image:linear-gradient(to bottom,#000 calc(100% - 12px),rgba(0,0,0,0.15) 100%);mask-image:linear-gradient(to bottom,#000 calc(100% - 12px),rgba(0,0,0,0.15) 100%);}
+  #resList .item-card .res-bub{background:var(--surface);border:1px solid var(--border);border-radius:10px 10px 10px 4px;padding:5px 8px;max-width:92%;align-self:flex-start;}
+  #resList .item-card .res-bub .who{display:flex;justify-content:space-between;gap:10px;font-size:10px;font-weight:800;color:var(--primary);margin-bottom:1px;}
+  #resList .item-card .res-bub .who .when{font-size:10px;font-weight:600;color:#5F6D68;white-space:nowrap;}
+  #resList .item-card .res-bub .txt{font-size:11.5px;line-height:1.4;color:var(--text);}
+  #resList .item-card .res-compose{flex:0 0 auto;display:flex;gap:6px;align-items:center;}
+  #resList .item-card .res-compose input{flex:1;min-width:0;font-size:12.5px;padding:8px 10px;}
+  #resList .item-card .res-send{flex:0 0 auto;width:36px;height:36px;border:none;border-radius:9px;background:var(--primary);color:#fff;font-size:14px;cursor:pointer;}
+  #resList .item-card .res-send span{display:inline-block;transform:rotate(180deg);}
+  #resList .item-card .res-foot{flex:0 0 auto;display:flex;justify-content:flex-end;align-items:center;margin-top:8px;padding-top:8px;border-top:1px dashed var(--border);}
+
+  #resList .item-card .res-info::-webkit-scrollbar{width:3px;}
+  #resList .item-card .res-info::-webkit-scrollbar-thumb{background:#D6E3DA;border-radius:3px;}
+  #resList .item-card .res-info::-webkit-scrollbar-track{background:transparent;}
+  #resList .item-card .res-thread::-webkit-scrollbar{width:4px;}
+  #resList .item-card .res-thread::-webkit-scrollbar-thumb{background:#BFD5C8;border-radius:4px;}
+  #resList .item-card .res-thread::-webkit-scrollbar-track{background:transparent;}
+
+  .res-quote{background:var(--card-bg);border:1px solid var(--border);border-radius:var(--radius-sm);padding:9px 11px;font-size:12.5px;line-height:1.5;color:var(--text);margin-bottom:12px;}
+
+/* عنوان قائمة أخطاء الأرصدة على سطر والأزرار تحته */
+.section-title.head-stack{flex-wrap:wrap;gap:6px;}
+.section-title.head-stack > span{flex:1 1 100%;white-space:nowrap;}
+.section-title.head-stack .actions{flex:1 1 100%;justify-content:flex-end;}
+
+  /* ===== كارت الحجز بنفس تنسيق رسالة الواتساب ===== */
+  #resList .item-card .res-wa-head{flex:0 0 auto;display:flex;align-items:center;gap:6px;margin-bottom:6px;}
+  #resList .item-card .res-wa-no{flex:0 0 auto;font-size:10px;font-weight:800;color:var(--primary);background:var(--primary-light);border-radius:6px;padding:1px 5px;}
+  #resList .item-card .res-wa-head .res-stamp{margin:0;flex:1 1 auto;min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;}
+  #resList .item-card .res-wa{flex:0 1 auto;min-height:0;max-height:250px;overflow-y:auto;background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:7px 9px;scrollbar-width:thin;scrollbar-color:#D6E3DA transparent;}
+  #resList .item-card .res-wa::-webkit-scrollbar{width:3px;}
+  #resList .item-card .res-wa::-webkit-scrollbar-thumb{background:#D6E3DA;border-radius:3px;}
+  #resList .item-card .res-wa .wa-line{font-size:11.5px;line-height:1.5;color:var(--text);margin-bottom:3px;}
+  #resList .item-card .res-wa .wa-head{font-size:12px;color:var(--primary-dark);margin-bottom:5px;}
+  #resList .item-card .res-wa .wa-lbl{color:#5F6D68;font-weight:700;}
+  #resList .item-card .res-wa .wa-phone{color:var(--primary);font-weight:700;text-decoration:none;}
+  #resList .item-card .res-wa .wa-sec{margin-top:6px;}
+  #resList .item-card .res-wa .wa-item{margin:4px 0 6px;padding-right:8px;border-right:2px solid var(--primary-light);}
+  #resList .item-card .res-wa .wa-item-t{font-size:11.5px;line-height:1.45;}
+  #resList .item-card .res-wa .wa-code{font-size:10.5px;color:#5F6D68;}
+  #resList .item-card .res-wa .wa-sub{font-size:11px;line-height:1.45;color:#41504B;padding-right:10px;}
+  #resList .item-card .res-wa .paid-badge,#resList .item-card .res-wa .unpaid-badge{font-size:10px;padding:1px 6px;}
+  /* الكارت بقى يطول على قد رسالة الواتساب، والردود هي اللي بتسكرول */
+  #resList .item-card{height:auto;max-height:620px;}
+  #resList .item-card .res-wa{flex:0 1 auto;max-height:none;}
+  #resList .item-card .res-chat{flex:1 1 auto;}
+  #resList .item-card .res-thread{max-height:110px;}
+</style>
+</head>
+<body>
+<div id="app">
+  <header class="top">
+    <div>
+      <h1>لوحة تحكم الصيدلية</h1>
+      <p>متابعة الأصناف والحجوزات وعملاء الصرف الشهري والنظام الذكي</p>
+    </div>
+    <button class="night-mode-btn" id="nightModeToggle" title="تبديل الوضع الليلي">🌙 <span id="nightModeText">ليلي</span></button>
+  </header>
+  <div id="pvBanner" style="display:none;background:#FBF1E1;color:#B9791E;font-size:11.5px;font-weight:700;text-align:center;padding:6px 10px;">نسخة معاينة للتجربة — مش متصلة بداتا الموقع الحقيقية</div>
+  <div class="acc">
+    <aside class="rail" id="tabsNav"></aside>
+    <main id="tabContent"></main>
+    <div id="contractsPane" hidden></div>
+  </div>
+</div>
+<div id="toast"></div>
+
+<script src="drugs-data.js"></script>
+<script>
+/* ================= SUPABASE & LOCAL SYNC CONFIG ================= */
+const PREVIEW_MODE = true;
+const SUPABASE_URL = 'https://preview-offline.invalid/rest/v1/';  /* معاينة: مفيش اتصال بأي داتا حقيقية */
+const SUPABASE_KEY = 'sb_publishable_yy0_ZA7bnwENS6BHO6oaIQ_CMVriKnb';
+
+function sbHeaders(prefer){
+  return {
+    'apikey': SUPABASE_KEY,
+    'Authorization': 'Bearer '+SUPABASE_KEY,
+    'Content-Type': 'application/json',
+    'Prefer': prefer || 'return=representation'
+  };
+}
+
+/* Sync state: a read that falls back to the device copy is marked so the page can say so,
+   and a failed write throws so the form keeps what was typed instead of clearing it. */
+let paReadingFromDevice = false;
+
+function paSyncError(what, detail){
+  const err = new Error(what + (detail ? ' — ' + detail : ''));
+  err.paSync = true;
+  return err;
+}
+
+function paShowSyncProblem(message){
+  let bar = document.getElementById('paSyncBar');
+  if(!bar){
+    bar = document.createElement('div');
+    bar.id = 'paSyncBar';
+    bar.style.cssText = 'position:sticky;top:0;z-index:30;background:#FBEAE8;color:#B8443A;font-size:12.5px;font-weight:700;padding:8px 12px;text-align:center;border-bottom:1px solid #f0cfcb;';
+    document.body.insertBefore(bar, document.body.firstChild);
+  }
+  bar.textContent = message;
+}
+
+function paClearSyncProblem(){
+  const bar = document.getElementById('paSyncBar');
+  if(bar) bar.remove();
+}
+
+window.addEventListener('unhandledrejection', (ev)=>{
+  const e = ev.reason || {};
+  if(e && e.paSync){
+    ev.preventDefault();
+    showToast('مش اتحفظ على السيرفر، البيانات اللي كتبتها لسه موجودة. جرّب تاني.');
+    paShowSyncProblem('آخر حفظ ما تمّش على السيرفر. البيانات اللي كتبتها لسه في الخانات، دوس حفظ تاني.');
+  }
+});
+
+async function sbGet(table){
+  try {
+    const res = await fetch(SUPABASE_URL+table+'?select=*&order=created_at.desc', { headers: sbHeaders() });
+    if(!res.ok) throw new Error();
+    const data = await res.json();
+    localStorage.setItem('ph_cache_'+table, JSON.stringify(data));
+    return data;
+  } catch(e) {
+    paReadingFromDevice = true;
+    return JSON.parse(localStorage.getItem('ph_cache_'+table) || '[]');
+  }
+}
+
+let paWritesInFlight = 0;
+
+async function sbInsert(table, row){
+  paWritesInFlight++;
+  try { return await paInsert(table, row); } finally { paWritesInFlight--; }
+}
+
+async function paInsert(table, row){
+  let res;
+  try {
+    res = await fetch(SUPABASE_URL+table, { method:'POST', headers: sbHeaders('return=representation'), body: JSON.stringify(row) });
+  } catch(e) {
+    throw paSyncError('مفيش اتصال بالسيرفر');
+  }
+  if(!res.ok) throw paSyncError('السيرفر رفض الحفظ', (await res.text()).slice(0, 120));
+  const data = await res.json();
+  paClearSyncProblem();
+  return data[0] || row;
+}
+
+async function sbUpdate(table, id, patch){
+  paWritesInFlight++;
+  try { return await paUpdate(table, id, patch); } finally { paWritesInFlight--; }
+}
+
+async function paUpdate(table, id, patch){
+  let res;
+  try {
+    res = await fetch(SUPABASE_URL+table+'?id=eq.'+encodeURIComponent(id), { method:'PATCH', headers: sbHeaders('return=representation'), body: JSON.stringify(patch) });
+  } catch(e) {
+    throw paSyncError('مفيش اتصال بالسيرفر');
+  }
+  if(!res.ok) throw paSyncError('السيرفر رفض التعديل', (await res.text()).slice(0, 120));
+  const data = await res.json();
+  paClearSyncProblem();
+  return data[0] || patch;
+}
+
+async function sbDelete(table, id){
+  paWritesInFlight++;
+  try { return await paDelete(table, id); } finally { paWritesInFlight--; }
+}
+
+async function paDelete(table, id){
+  let res;
+  try {
+    res = await fetch(SUPABASE_URL+table+'?id=eq.'+encodeURIComponent(id), { method:'DELETE', headers: sbHeaders('return=minimal') });
+  } catch(e) {
+    throw paSyncError('مفيش اتصال بالسيرفر');
+  }
+  if(!res.ok) throw paSyncError('السيرفر رفض الحذف', (await res.text()).slice(0, 120));
+  paClearSyncProblem();
+  return true;
+}
+
+/* Shared item catalog: one row on the server holding only item codes and names.
+   The device keeps its own copy for offline use; the server copy wins when it is newer. */
+const CATALOG_TABLE = 'item_catalog';
+const CATALOG_BACKUP_TABLE = 'item_catalog_prev';
+const CATALOG_ID = 'default';
+let paCatalogShrinkArmed = false;
+
+async function paCatalogGet(table){
+  const res = await fetch(SUPABASE_URL+table+'?id=eq.'+CATALOG_ID+'&select=items,updated_at', { headers: sbHeaders() });
+  if(!res.ok) throw new Error('read failed');
+  const rows = await res.json();
+  return rows && rows[0] ? rows[0] : null;
+}
+
+async function pullCatalog(){
+  try {
+    const row = await paCatalogGet(CATALOG_TABLE);
+    if(row && row.items && Object.keys(row.items).length){
+      itemDatabase = row.items;
+      localStorage.setItem('ph_item_database', JSON.stringify(itemDatabase));
+      return true;
+    }
+  } catch(e) { paReadingFromDevice = true; }
+  return false;
+}
+
+function paValidateCatalog(items, previous){
+  const codes = Object.keys(items || {});
+  if(!codes.length) return { ok:false, reason:'الملف مفيهوش أكواد وأسماء.' };
+  if(codes.length > 60000) return { ok:false, reason:'عدد الأصناف أكبر من الحد المسموح.' };
+  for(let i=0;i<codes.length;i++){
+    const c = codes[i], d = String(items[c] || '');
+    if(!c.trim() || !d.trim()) return { ok:false, reason:'فيه صف من غير كود أو من غير اسم.' };
+    if(c.length > 40 || d.length > 200) return { ok:false, reason:'فيه كود أو اسم طويل بشكل غير طبيعي، الملف ممكن يكون مش شيت أصناف.' };
+  }
+  const prev = Object.keys(previous || {}).length;
+  if(prev >= 20 && codes.length < Math.floor(prev * 0.5) && !paCatalogShrinkArmed){
+    paCatalogShrinkArmed = true;
+    return { ok:false, reason:'الملف فيه ' + codes.length + ' صنف بس، والقديم فيه ' + prev + '. لو ده مقصود اضغط حفظ تاني.' };
+  }
+  return { ok:true };
+}
+
+/* The server owns validation, the rotation into the previous copy and the atomic update.
+   The page never writes the catalog tables directly and never sees the known-good copy. */
+async function pushCatalog(allowShrink){
+  let res;
+  try {
+    res = await fetch(SUPABASE_URL+'rpc/set_item_catalog', {
+      method:'POST',
+      headers: sbHeaders('return=representation'),
+      body: JSON.stringify({ payload: itemDatabase, allow_shrink: !!allowShrink })
+    });
+  } catch(e) {
+    throw paSyncError('مفيش اتصال بالسيرفر');
+  }
+  if(!res.ok) throw paSyncError('السيرفر رفض حفظ قاعدة الأصناف', (await res.text()).slice(0,120));
+  const out = await res.json();
+  if(!out || out.ok !== true) throw paSyncError('السيرفر رفض قاعدة الأصناف', (out && out.reason) || 'rejected');
+  paClearSyncProblem();
+  return true;
+}
+
+/* Single path for the Excel upload. */
+async function paApplyCatalog(items, label){
+  const check = paValidateCatalog(items, itemDatabase);
+  if(!check.ok){
+    showToast(check.reason);
+    paShowSyncProblem(check.reason + ' القاعدة القديمة زي ما هي.');
+    return false;
+  }
+  const previousLocal = itemDatabase;
+  const shrinkArmed = paCatalogShrinkArmed;
+  itemDatabase = items;
+  try {
+    await pushCatalog(shrinkArmed);
+  } catch(e) {
+    itemDatabase = previousLocal;
+    localStorage.setItem('ph_item_database', JSON.stringify(previousLocal));
+    showToast('مش اتحفظ على السيرفر، القاعدة القديمة زي ما هي');
+    paShowSyncProblem('قاعدة الأصناف ما اتحفظتش على السيرفر. القاعدة القديمة لسه شغالة على الجهاز.');
+    return false;
+  }
+  localStorage.setItem('ph_item_database', JSON.stringify(itemDatabase));
+  localStorage.setItem('ph_item_database_updated_at', new Date().toISOString());
+  paCatalogShrinkArmed = false;
+  showToast((label || 'تم') + ': ' + Object.keys(itemDatabase).length + ' صنف');
+  return true;
+}
+
+/* Night Mode Setup */
+function initNightMode(){
+  const btn = document.getElementById('nightModeToggle');
+  const txt = document.getElementById('nightModeText');
+  const isDark = localStorage.getItem('ph_night_mode') === 'true';
+  
+  if(isDark){
+    document.body.classList.add('dark-mode');
+    txt.textContent = 'نهاري';
+    btn.innerHTML = '☀️ <span id="nightModeText">نهاري</span>';
+  }
+
+  btn.onclick = ()=>{
+    document.body.classList.toggle('dark-mode');
+    const active = document.body.classList.contains('dark-mode');
+    localStorage.setItem('ph_night_mode', active);
+    if(active){
+      btn.innerHTML = '☀️ <span id="nightModeText">نهاري</span>';
+      showToast('تم تفعيل الوضع الليلي');
+    } else {
+      btn.innerHTML = '🌙 <span id="nightModeText">ليلي</span>';
+      showToast('تم تفعيل الوضع العادي');
+    }
+  };
+}
+
+/* Master Item Dictionary */
+let itemDatabase = JSON.parse(localStorage.getItem('ph_item_database') || '{}');
+
+function registerItemCodeInput(inputEl, descInputEl){
+  if(!inputEl || !descInputEl) return;
+  inputEl.oninput = ()=>{
+    const val = inputEl.value.trim();
+    if(itemDatabase[val]){
+      descInputEl.value = itemDatabase[val];
+      descInputEl.dispatchEvent(new Event('input'));
+    }
+  };
+}
+
+function mapStockRow(r){ return { id:r.id||uid(), itemNo:r.item_no||r.itemNo, itemDesc:r.item_desc||r.itemDesc, type:r.type, unit:r.unit, qty:r.quantity!==undefined?r.quantity:r.qty, staffCode:r.staff_code||r.staffCode||'', createdAt:r.created_at||new Date().toISOString() }; }
+function buildStockRow(o){ return { id:o.id, item_no:o.itemNo, item_desc:o.itemDesc, type:o.type, unit:o.unit, quantity:o.qty, staff_code:o.staffCode }; }
+
+function mapReservationRow(r){ 
+  return { 
+    id: r.id || uid(), 
+    customerName: r.customer_name || r.customerName, 
+    phone: r.customer_phone || r.phone, 
+    items: r.items || [], 
+    note: r.note || '', 
+    status: r.status || 'لم يتم التواصل', 
+    staffCode: r.staff_code || r.staffCode || '', 
+    replies: Array.isArray(r.replies) ? r.replies : [], 
+    reactions: Array.isArray(r.reactions) ? r.reactions : [], 
+    createdAt: r.created_at || new Date().toISOString() 
+  }; 
+}
+function buildReservationRow(o){ 
+  return { 
+    id: o.id, 
+    customer_name: o.customerName, 
+    customer_phone: o.phone, 
+    items: o.items, 
+    note: o.note, 
+    status: o.status, 
+    staff_code: o.staffCode, 
+    replies: o.replies || [], 
+    reactions: o.reactions || [] 
+  }; 
+}
+
+function monthlyItemsPayload(c){
+  return { dueDay:c.dueDay, companyName:c.companyName||'', cardNo:c.cardNo||'', hasCardImage:!!c.hasCardImage, cardImageData:c.cardImageData||null, cycle:c.cycle, list:c.items||[] };
+}
+function mapMonthlyRow(r){
+  const it = r.items || {};
+  return {
+    id:r.id||uid(), name:r.customer_name||r.name, phone:r.phone, staffCode:r.staff_code||r.staffCode||'',
+    isContract: r.contract_type==='contract',
+    dueDay: it.dueDay || 1, companyName: it.companyName || '', cardNo: it.cardNo || '',
+    hasCardImage: !!it.hasCardImage, cardImageData: it.cardImageData || null,
+    items: it.list || [],
+    cycle: it.cycle || { monthKey: todayInfo().monthKey, contacted:false, dispensed:false },
+    history: r.history || [], createdAt: r.created_at || new Date().toISOString()
+  };
+}
+function buildMonthlyRow(o){
+  return {
+    id:o.id, customer_name:o.name, phone:o.phone, staff_code:o.staffCode,
+    contract_type: o.isContract? 'contract':'normal',
+    items: monthlyItemsPayload(o), history: o.history||[]
+  };
+}
+
+async function fetchStockIssues(){ 
+  const res = await sbGet('stock_issues');
+  return res.map(mapStockRow); 
+}
+async function fetchReservations(){ 
+  const res = await sbGet('reservations');
+  return res.map(mapReservationRow); 
+}
+async function fetchMonthlyCustomers(){ 
+  const res = await sbGet('monthly_customers');
+  return res.map(mapMonthlyRow); 
+}
+
+let state = {
+  stock: [], reservations: [], monthly: [],
+  activeTab: 'stock', monthlySub: 'new', resSub: 'new', stockSub: 'new',
+  search: { stock:'', reservations:'', archive:'', monthly:'' },
+  filters: { stockType:'all', stockUnit:'all', resStatus:'all', monthlyType:'all' }
+};
+
+function uid(){ return 'id_'+Date.now().toString(36)+'_'+Math.random().toString(36).slice(2,8); }
+function esc(s){ if(s===undefined||s===null) return ''; return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+function todayInfo(){ const d = new Date(); return { day:d.getDate(), monthKey: d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0') }; }
+function showToast(msg){
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.classList.add('show');
+  clearTimeout(showToast._t); showToast._t = setTimeout(()=>t.classList.remove('show'), 2200);
+}
+function fmtDate(iso){ if(!iso) return ''; return new Date(iso).toLocaleDateString('ar-EG', {year:'numeric',month:'2-digit',day:'2-digit'}); }
+
+function exportToExcel(filename, rows){
+  if(!rows || !rows.length){ showToast('لا توجد بيانات للتصدير'); return; }
+  const ws = XLSX.utils.json_to_sheet(rows);
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, ws, "الشيت");
+  XLSX.writeFile(wb, filename + ".xlsx");
+  showToast('تم تصدير ملف Excel بنجاح');
+}
+
+function openEditModal(title, htmlContent, onSave){
+  const overlay = document.createElement('div');
+  overlay.className = 'modal-overlay';
+  overlay.innerHTML = `
+    <div class="modal-box">
+      <h3>✏️ ${esc(title)}</h3>
+      ${htmlContent}
+      <div class="modal-actions">
+        <button class="btn secondary" id="editCancel">إلغاء</button>
+        <button class="btn" id="editSave">حفظ التعديلات</button>
+      </div>
+    </div>`;
+  document.body.appendChild(overlay);
+  overlay.querySelector('#editCancel').onclick = ()=>document.body.removeChild(overlay);
+  overlay.querySelector('#editSave').onclick = async ()=>{
+    const success = await onSave(overlay);
+    if(success!==false) document.body.removeChild(overlay);
+  };
+}
+
+const TAB_DEFS = [
+  {id:'drugs', label:'المساعد الدوائي'},
+  {id:'stock', label:'مشاكل أرصدة الأصناف'},
+  {id:'reservations', label:'حجوزات العملاء النشطة'},
+  {id:'monthly', label:'عميل شهري'},
+  {id:'database', label:'قاعدة البيانات والأصناف'},
+  {id:'contracts', label:'مساعد التعاقدات'}
+];
+
+const TAB_ICONS = {
+  drugs:'<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="8.5" width="19" height="7" rx="3.5" transform="rotate(-45 12 12)"/><path d="M9 9l6 6"/></svg>',
+  stock:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10.3 3.6 2.5 17a2 2 0 0 0 1.7 3h15.6a2 2 0 0 0 1.7-3L13.7 3.6a2 2 0 0 0-3.4 0Z"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg>',
+  reservations:'<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 11h18"/><path d="m9 16 2 2 4-4"/></svg>',
+  archive:'<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="4" rx="1"/><path d="M5 8v11a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8"/><path d="M10 12h4"/></svg>',
+  monthly:'<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3.6"/><path d="M4.5 20a7.5 7.5 0 0 1 15 0"/></svg>',
+  database:'<svg viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="5.5" rx="8" ry="3"/><path d="M4 5.5v6c0 1.7 3.6 3 8 3s8-1.3 8-3v-6"/><path d="M4 11.5v6c0 1.7 3.6 3 8 3s8-1.3 8-3v-6"/></svg>',
+  contracts:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M9 13h6"/><path d="M9 17h4"/></svg>'
+};
+
+function renderTabsNav(){
+  const nav = document.getElementById('tabsNav');
+  nav.innerHTML = TAB_DEFS.map(t=>`<button class="rit${state.activeTab===t.id?' on':''}" data-tab="${t.id}">${TAB_ICONS[t.id]||''}<span>${t.label}</span></button>`).join('');
+  nav.querySelectorAll('button').forEach(b=>{
+    b.onclick = ()=>{ state.activeTab = b.dataset.tab; renderTabsNav(); renderActiveTab(); };
+  });
+}
+
+/* التبويب الجديد: بيفضل محمّل في الصفحة (مش بيتبني من جديد) عشان القفل والفتح ما يتكررش كل مرة */
+function syncContractsTheme(){
+  var f = document.getElementById('contractsFrame');
+  if(!f || !f.contentDocument) return;
+  f.contentDocument.documentElement.classList.toggle('theme-dark', document.body.classList.contains('dark-mode'));
+}
+function mountContractsTab(pane){
+  if(pane.dataset.ready === '1'){ syncContractsTheme(); return; }
+  pane.dataset.ready = '1';
+  pane.innerHTML = '<iframe id="contractsFrame" src="contracts.html" title="مساعد التعاقدات" allow="clipboard-write"></iframe>';
+  var f = pane.querySelector('#contractsFrame');
+  if(f) f.addEventListener('load', syncContractsTheme);
+  syncContractsTheme();
+}
+/* الوضع الليلي في الموقع بيتبعت للتبويب عشان يفضل بنفس الثيم */
+new MutationObserver(syncContractsTheme).observe(document.body, { attributes:true, attributeFilter:['class'] });
+
+function renderActiveTab(){
+  const el = document.getElementById('tabContent');
+  const pane = document.getElementById('contractsPane');
+  if(state.activeTab === 'contracts'){
+    el.hidden = true;
+    pane.hidden = false;
+    mountContractsTab(pane);
+    return;
+  }
+  if(pane && !pane.hidden) pane.hidden = true;
+  el.hidden = false;
+  el.innerHTML = '';
+  if(state.activeTab==='stock') mountStockTab(el);
+  else if(state.activeTab==='reservations') mountReservationsTab(el);
+  else if(state.activeTab==='monthly') mountMonthlyTab(el);
+  else if(state.activeTab==='database') mountDatabaseTab(el);
+  else if(state.activeTab==='drugs') mountDrugsTab(el);
+}
+
+/* TAB 1: مشاكل أرصدة الأصناف — شاشتين داخل تبويب واحد */
+function mountStockTab(root){
+  const subs = [
+    {id:'new', label:'إضافة خطأ رصيد جديد'},
+    {id:'list', label:'قائمة أخطاء الأرصدة'}
+  ];
+  root.innerHTML = `
+    <div class="pillnav" style="display:flex;gap:6px;margin-bottom:12px;">
+      ${subs.map(s=>`<button class="btn small stSubBtn ${state.stockSub===s.id?'':'secondary'}" data-sub="${s.id}" style="flex:1;font-size:11.5px;padding:7px 4px;white-space:nowrap;">${s.label}</button>`).join('')}
+    </div>
+    <div id="stSubContent"></div>
+  `;
+  root.querySelectorAll('.stSubBtn').forEach(b=>{
+    b.onclick = ()=>{
+      state.stockSub = b.dataset.sub;
+      root.querySelectorAll('.stSubBtn').forEach(x=>x.classList.toggle('secondary', x.dataset.sub!==state.stockSub));
+      renderStSub();
+    };
+  });
+  renderStSub();
+}
+
+function renderStSub(){
+  const wrap = document.getElementById('stSubContent');
+  if(!wrap) return;
+  wrap.innerHTML = '';
+  if(state.stockSub==='new') mountStockNewSub(wrap);
+  else mountStockListSub(wrap);
+}
+
+/* الشاشة 1: إضافة خطأ رصيد جديد */
+function mountStockNewSub(root){
+  root.innerHTML = `
+    <div class="card">
+      <p class="section-title">إضافة مشكلة رصيد جديدة</p>
+      <label>رقم الصنف (Item No)</label>
+      <input type="text" id="stItemNo" placeholder="مثال: 10234">
+      <label>اسم / وصف الصنف (Item Description)</label>
+      <input type="text" id="stItemDesc" placeholder="اسم الصنف">
+      <div class="row">
+        <div>
+          <label>نوع المشكلة</label>
+          <select id="stType"><option value="عجز">عجز</option><option value="زيادة">زيادة</option></select>
+        </div>
+        <div>
+          <label>الوحدة</label>
+          <select id="stUnit"><option value="علبة">علبة</option><option value="وحدة">وحدة</option></select>
+        </div>
+      </div>
+      <label>الكمية</label>
+      <input type="number" id="stQty" placeholder="الكمية">
+      <label>كود الزميل (القائم بالإدخال) *</label>
+      <input type="text" id="stStaffCode" placeholder="أدخل كودك الوظيفي">
+      <button class="btn" id="stAddBtn">إضافة إلى القائمة</button>
+    </div>
+  `;
+  registerItemCodeInput(root.querySelector('#stItemNo'), root.querySelector('#stItemDesc'));
+  root.querySelector('#stAddBtn').onclick = onAddStockIssue;
+}
+
+/* الشاشة 2: قائمة أخطاء الأرصدة */
+function mountStockListSub(root){
+  root.innerHTML = `
+    <div class="card">
+      <div class="section-title head-stack">
+        <span>قائمة أخطاء الأرصدة</span>
+        <div class="actions">
+          <button class="export-btn" id="stExport">📊 تصدير إلى Excel</button>
+          <button class="refresh" id="stRefresh">⟳ تحديث</button>
+        </div>
+      </div>
+      <div class="searchbar"><input type="search" id="stSearch" placeholder="ابحث برقم الصنف أو الاسم..."></div>
+      <div class="filters">
+        <select id="stFilterType"><option value="all">كل الأنواع</option><option value="عجز">عجز فقط</option><option value="زيادة">زيادة فقط</option></select>
+        <select id="stFilterUnit"><option value="all">كل الوحدات</option><option value="علبة">علبة</option><option value="وحدة">وحدة</option></select>
+      </div>
+      <div id="stList"></div>
+    </div>
+  `;
+  root.querySelector('#stSearch').oninput = (e)=>{ state.search.stock = e.target.value; renderStockList(); };
+  root.querySelector('#stFilterType').onchange = (e)=>{ state.filters.stockType = e.target.value; renderStockList(); };
+  root.querySelector('#stFilterUnit').onchange = (e)=>{ state.filters.stockUnit = e.target.value; renderStockList(); };
+  root.querySelector('#stRefresh').onclick = async ()=>{
+    state.stock = await fetchStockIssues(); renderStockList(); showToast('تم التحديث');
+  };
+  root.querySelector('#stExport').onclick = ()=>{
+    const data = state.stock.map((it, idx)=>({ 'م': idx+1, 'رقم الصنف': it.itemNo, 'اسم الصنف': it.itemDesc, 'النوع': it.type, 'الوحدة': it.unit, 'الكمية': it.qty, 'كود الزميل': it.staffCode, 'تاريخ الإدخال': fmtDate(it.createdAt) }));
+    exportToExcel('مشاكل_أرصدة_الأصناف', data);
+  };
+  renderStockList();
+}
+async function onAddStockIssue(){
+  const itemNo = document.getElementById('stItemNo').value.trim();
+  const itemDesc = document.getElementById('stItemDesc').value.trim();
+  const type = document.getElementById('stType').value;
+  const unit = document.getElementById('stUnit').value;
+  const qty = document.getElementById('stQty').value.trim();
+  const staffCode = document.getElementById('stStaffCode').value.trim();
+  
+  if(!itemNo || !itemDesc){ showToast('من فضلك ادخل رقم واسم الصنف'); return; }
+  if(!staffCode){ showToast('من فضلك ادخل كود الزميل القائم بالإدخال'); return; }
+  
+  const newItem = { id:uid(), itemNo, itemDesc, type, unit, qty: qty===''? null : Number(qty), staffCode, createdAt: new Date().toISOString() };
+  await sbInsert('stock_issues', buildStockRow(newItem));
+  state.stock.unshift(newItem);
+  document.getElementById('stItemNo').value=''; document.getElementById('stItemDesc').value=''; document.getElementById('stQty').value=''; document.getElementById('stStaffCode').value='';
+  renderStockList(); showToast('تمت الإضافة بنجاح');
+}
+
+function renderStockList(){
+  const list = document.getElementById('stList');
+  if(!list) return;
+  const q = state.search.stock.trim().toLowerCase();
+  const items = state.stock.filter(it=>{
+    if(state.filters.stockType!=='all' && it.type!==state.filters.stockType) return false;
+    if(state.filters.stockUnit!=='all' && it.unit!==state.filters.stockUnit) return false;
+    if(q && !(it.itemNo.toLowerCase().includes(q) || it.itemDesc.toLowerCase().includes(q))) return false;
+    return true;
+  });
+  if(items.length===0){ list.innerHTML = `<div class="empty-state">لا توجد مشاكل أرصدة مطابقة حالياً</div>`; return; }
+  
+  list.innerHTML = items.map((it, idx)=>`
+    <div class="item-card">
+      <div class="top-row">
+        <div>
+          <div class="title">
+            <span>#${idx+1} ${esc(it.itemDesc)}</span>
+            <button class="edit-btn-icon" data-id="${it.id}" title="تعديل">✏️</button>
+          </div>
+          <div class="sub">رقم الصنف: ${esc(it.itemNo)} · الوحدة: ${esc(it.unit)}${(it.qty!==null && it.qty!==undefined && it.qty!=='') ? ' · الكمية: '+esc(it.qty) : ''}</div>
+          <div class="staff-tag">القائم بالإدخال: ${esc(it.staffCode || 'غير محدد')}</div>
+        </div>
+        <span class="badge ${it.type==='عجز'?'red':'green'}">${esc(it.type)}</span>
+      </div>
+      <label class="check-row"><input type="checkbox" data-id="${it.id}" class="stDoneChk"> تم تعديل الرصيد</label>
+    </div>
+  `).join('');
+
+  list.querySelectorAll('.edit-btn-icon').forEach(btn=>{
+    btn.onclick = ()=>{
+      const it = state.stock.find(x=>x.id===btn.dataset.id);
+      if(!it) return;
+      openEditModal('تعديل مشكلة رصيد', `
+        <label>رقم الصنف</label><input type="text" id="edItemNo" value="${esc(it.itemNo)}">
+        <label>اسم الصنف</label><input type="text" id="edItemDesc" value="${esc(it.itemDesc)}">
+        <label>النوع</label><select id="edType"><option value="عجز" ${it.type==='عجز'?'selected':''}>عجز</option><option value="زيادة" ${it.type==='زيادة'?'selected':''}>زيادة</option></select>
+        <label>الوحدة</label><select id="edUnit"><option value="علبة" ${it.unit==='علبة'?'selected':''}>علبة</option><option value="وحدة" ${it.unit==='وحدة'?'selected':''}>وحدة</option></select>
+        <label>الكمية</label><input type="number" id="edQty" value="${esc(it.qty||'')}">
+        <label>كود الزميل</label><input type="text" id="edStaff" value="${esc(it.staffCode)}">
+      `, async (modal)=>{
+        const edNoInput = modal.querySelector('#edItemNo');
+        const edDescInput = modal.querySelector('#edItemDesc');
+        registerItemCodeInput(edNoInput, edDescInput);
+
+        const patch = {
+          itemNo: edNoInput.value.trim(),
+          itemDesc: edDescInput.value.trim(),
+          type: modal.querySelector('#edType').value,
+          unit: modal.querySelector('#edUnit').value,
+          qty: modal.querySelector('#edQty').value ? Number(modal.querySelector('#edQty').value) : null,
+          staffCode: modal.querySelector('#edStaff').value.trim()
+        };
+        await sbUpdate('stock_issues', it.id, buildStockRow({...it, ...patch}));
+        Object.assign(it, patch); renderStockList(); showToast('تم التعديل بنجاح');
+      });
+    };
+  });
+
+  list.querySelectorAll('.stDoneChk').forEach(chk=>{
+    chk.onclick = async ()=>{
+      const id = chk.dataset.id;
+      await sbDelete('stock_issues', id);
+      state.stock = state.stock.filter(x=>x.id!==id);
+      renderStockList(); showToast('تم إزالة الصنف');
+    };
+  });
+}
+
+/* TAB 2: حجوزات العملاء النشطة — ثلاث شاشات داخل تبويب واحد */
+let reservationDraftItems = [{itemNo:'', itemDesc:'', qty:'', unit:'علبة', branch:'', isPaid:false}];
+
+const RES_REACTION_SET = ['✅','👍','❤️','0️⃣','❌','👎'];
+
+function mountReservationsTab(root){
+  const subs = [
+    {id:'new', label:'حجز جديد'},
+    {id:'active', label:'الحجوزات النشطة'},
+    {id:'archive', label:'أرشيف الحجوزات'}
+  ];
+  root.innerHTML = `
+    <div class="pillnav" style="display:flex;gap:6px;margin-bottom:12px;">
+      ${subs.map(s=>`<button class="btn small resSubBtn ${state.resSub===s.id?'':'secondary'}" data-sub="${s.id}" style="flex:1;font-size:11.5px;padding:7px 4px;white-space:nowrap;">${s.label}</button>`).join('')}
+    </div>
+    <div id="resSubContent"></div>
+  `;
+  root.querySelectorAll('.resSubBtn').forEach(b=>{
+    b.onclick = ()=>{
+      state.resSub = b.dataset.sub;
+      root.querySelectorAll('.resSubBtn').forEach(x=>x.classList.toggle('secondary', x.dataset.sub!==state.resSub));
+      renderResSub();
+    };
+  });
+  renderResSub();
+}
+
+function renderResSub(){
+  const wrap = document.getElementById('resSubContent');
+  if(!wrap) return;
+  wrap.innerHTML = '';
+  if(state.resSub==='new') mountReservationNewSub(wrap);
+  else if(state.resSub==='active') mountReservationActiveSub(wrap);
+  else mountReservationArchiveSub(wrap);
+}
+
+/* الشاشة 1: تسجيل حجز جديد */
+function mountReservationNewSub(root){
+  reservationDraftItems = [{itemNo:'', itemDesc:'', qty:'', unit:'علبة', branch:'', isPaid:false}];
+  root.innerHTML = `
+    <div class="card">
+      <p class="section-title">تسجيل حجز جديد</p>
+      <label>اسم العميل</label>
+      <input type="text" id="resName" placeholder="اسم العميل">
+      <label>رقم الموبايل</label>
+      <input type="tel" id="resPhone" placeholder="رقم الموبايل">
+
+      <label>الأصناف المحجوزة (حدد الكمية والوحدة لكل صنف)</label>
+      <div id="resItemsWrap"></div>
+      <button class="btn ghost" id="resAddRow">+ إضافة صنف آخر</button>
+
+      <label>ملاحظة الحجز</label>
+      <textarea id="resNote" placeholder="اكتب أي ملاحظات إضافية تخص الحجز..." rows="2"></textarea>
+
+      <label>كود الزميل (القائم بالإدخال) *</label>
+      <input type="text" id="resStaffCode" placeholder="أدخل كودك الوظيفي">
+      <div class="res-actions">
+        <button class="btn" id="resSaveBtn">حفظ الحجز وإرسال للواتساب</button>
+        <button class="btn res-save-only" id="resSaveOnlyBtn">حفظ الحجز فقط</button>
+      </div>
+      <div class="res-save-hint">يتسجل الحجز في الحجوزات النشطة من غير ما يفتح واتساب ولا يتبعت أي رسالة</div>
+    </div>
+  `;
+  renderResDraftRows();
+  root.querySelector('#resAddRow').onclick = ()=>{ reservationDraftItems.push({itemNo:'',itemDesc:'',qty:'',unit:'علبة',branch:'',isPaid:false}); renderResDraftRows(); };
+  root.querySelector('#resSaveBtn').onclick = ()=>saveReservation(true);
+  root.querySelector('#resSaveOnlyBtn').onclick = ()=>saveReservation(false);
+}
+
+/* الشاشة 2: الحجوزات النشطة */
+function mountReservationActiveSub(root){
+  root.innerHTML = `
+    <div class="card">
+      <div class="section-title">
+        <span>الحجوزات النشطة الحالية</span>
+        <div class="actions">
+          <button class="export-btn" id="resExport">📊 تصدير إلى Excel</button>
+          <button class="refresh" id="resRefresh">⟳ تحديث</button>
+        </div>
+      </div>
+      <div class="searchbar"><input type="search" id="resSearch" placeholder="ابحث باسم العميل، الموبايل، أو الصنف..."></div>
+      <div class="filters">
+        <select id="resFilterStatus"><option value="all">كل حالات التواصل</option><option value="تم الرد">تم الرد</option><option value="لم يتم التواصل">لم يتم التواصل</option><option value="تم الالغاء">تم الالغاء</option></select>
+      </div>
+      <div id="resList"></div>
+    </div>
+  `;
+  root.querySelector('#resSearch').oninput = (e)=>{ state.search.reservations = e.target.value; renderReservationsList(); };
+  root.querySelector('#resFilterStatus').onchange = (e)=>{ state.filters.resStatus = e.target.value; renderReservationsList(); };
+  root.querySelector('#resRefresh').onclick = async ()=>{
+    state.reservations = await fetchReservations(); renderReservationsList(); showToast('تم التحديث');
+  };
+  root.querySelector('#resExport').onclick = ()=>{
+    const data = state.reservations.filter(r=>r.status!=='أرشيف').map((r, idx)=>({
+      'م': idx+1, 'اسم العميل': r.customerName, 'الموبايل': r.phone, 'حالة التواصل': r.status,
+      'الأدوية المحجوزة': r.items.map(it=>`${it.itemDesc} (${it.isPaid?'خالص الثمن':'غير خالص'}) - كمية: ${it.qty} ${it.unit||'علبة'}`).join(' | '),
+      'ملاحظات الحجز': r.note || '',
+      'كود الزميل': r.staffCode, 'التاريخ': fmtDate(r.createdAt)
+    }));
+    exportToExcel('حجوزات_العملاء_النشطة', data);
+  };
+  renderReservationsList();
+}
+
+/* الشاشة 3: أرشيف الحجوزات (كان تبويب منفصل على الشريط الجانبي) */
+function mountReservationArchiveSub(root){
+  root.innerHTML = `
+    <div class="card">
+      <div class="section-title">
+        <span>أرشيف الحجوزات المكتملة والسابقة</span>
+        <div class="actions">
+          <button class="btn small danger" id="clearArchiveBtn" style="margin-top:0;">🗑️ تفريغ الأرشيف</button>
+          <button class="refresh" id="arcRefresh">⟳ تحديث</button>
+        </div>
+      </div>
+      <div class="searchbar"><input type="search" id="arcSearch" placeholder="ابحث باسم العميل أو الموبايل في الأرشيف..."></div>
+      <div id="arcList"></div>
+    </div>
+  `;
+
+  root.querySelector('#arcSearch').oninput = (e)=>{ state.search.archive = e.target.value; renderArchiveList(); };
+  root.querySelector('#arcRefresh').onclick = async ()=>{
+    state.reservations = await fetchReservations(); renderArchiveList(); showToast('تم التحديث');
+  };
+  root.querySelector('#clearArchiveBtn').onclick = async ()=>{
+    const archivedItems = state.reservations.filter(r => r.status === 'أرشيف');
+    if(archivedItems.length === 0){ showToast('الأرشيف فارغ بالفعل'); return; }
+    if(confirm('هل أنت متأكد من حذف جميع الحجوزات المؤرشفة نهائياً؟')){
+      for(let r of archivedItems){
+        await sbDelete('reservations', r.id);
+      }
+      state.reservations = state.reservations.filter(r => r.status !== 'أرشيف');
+      renderArchiveList();
+      showToast('تم تفريغ الأرشيف بالكامل بنجاح');
+    }
+  };
+
+  renderArchiveList();
+}
+
+function renderArchiveList(){
+  const list = document.getElementById('arcList');
+  if(!list) return;
+  const q = state.search.archive.trim().toLowerCase();
+  const archived = state.reservations.filter(r=> r.status==='أرشيف' && (!q || r.customerName.toLowerCase().includes(q) || r.phone.includes(q)));
+  if(archived.length===0){ list.innerHTML = `<div class="empty-state">لا توجد حجوزات مؤرشفة حالياً</div>`; return; }
+
+  list.innerHTML = archived.map(r=>`
+    <div class="item-card" style="opacity:0.95;">
+      <div class="top-row">
+        <div>
+          <div class="title">
+            <span>${esc(r.customerName)}</span>
+          </div>
+          <div class="sub">📞 موبايل: <a href="tel:${esc(r.phone)}" style="color:var(--primary);font-weight:700;">${esc(r.phone)}</a> · التاريخ: ${fmtDate(r.createdAt)}</div>
+          <div class="staff-tag">القائم بالإدخال: ${esc(r.staffCode || 'غير محدد')}</div>
+        </div>
+        <div style="display:flex;gap:6px;align-items:center;">
+          <button class="btn small secondary restoreResBtn" data-id="${r.id}">استعادة</button>
+          <button class="btn small danger deleteArchivedBtn" data-id="${r.id}" title="حذف العميل">🗑️</button>
+        </div>
+      </div>
+      <ul class="med-list">
+        ${r.items.map(it=>`
+          <li style="margin-bottom:8px;">
+            <b>${esc(it.itemDesc)}</b> (رقم: ${esc(it.itemNo)})<br>
+            <span style="font-size:12px;color:var(--muted);">• الكمية: ${esc(it.qty)} ${esc(it.unit||'علبة')}${it.branch? ' · فرع: '+esc(it.branch):''}</span><br>
+            ${it.isPaid ? '<span class="paid-badge" style="font-size:11px;">خالص الثمن</span>' : '<span class="unpaid-badge" style="font-size:11px;">غير خالص الثمن</span>'}
+          </li>
+        `).join('')}
+      </ul>
+      ${r.note ? `<div class="note-box">📝 ملاحظة: ${esc(r.note)}</div>` : ''}
+    </div>
+  `).join('');
+
+  list.querySelectorAll('.restoreResBtn').forEach(btn=>{
+    btn.onclick = async ()=>{
+      const id = btn.dataset.id;
+      await sbUpdate('reservations', id, { status: 'لم يتم التواصل' });
+      const obj = state.reservations.find(x=>x.id===id);
+      if(obj) { obj.status = 'لم يتم التواصل'; }
+      renderArchiveList(); showToast('تمت إعادة الحجز لشاشة الحجوزات النشطة');
+    };
+  });
+
+  list.querySelectorAll('.deleteArchivedBtn').forEach(btn=>{
+    btn.onclick = async ()=>{
+      const id = btn.dataset.id;
+      if(confirm('هل تريد حذف هذا العميل المؤرشف نهائياً؟')){
+        await sbDelete('reservations', id);
+        state.reservations = state.reservations.filter(x => x.id !== id);
+        renderArchiveList();
+        showToast('تم حذف العميل من الأرشيف بنجاح');
+      }
+    };
+  });
+}
+
+function renderResDraftRows(){
+  const wrap = document.getElementById('resItemsWrap');
+  if(!wrap) return;
+  wrap.innerHTML = reservationDraftItems.map((row,i)=>`
+    <div style="border:1px solid var(--border);border-radius:var(--radius-sm);padding:8px;margin-bottom:8px;background:var(--card-bg);">
+      <div class="draft-row" style="margin-bottom:6px;">
+        <input type="text" placeholder="رقم الصنف" value="${esc(row.itemNo)}" data-i="${i}" data-f="itemNo" class="draftInput resItemNoInp" style="flex:1;">
+        <input type="text" placeholder="اسم الصنف" value="${esc(row.itemDesc)}" data-i="${i}" data-f="itemDesc" class="draftInput resItemDescInp" style="flex:2;">
+        <input type="number" placeholder="الكمية" value="${esc(row.qty)}" data-i="${i}" data-f="qty" class="draftInput" style="max-width:65px;">
+        <select data-i="${i}" data-f="unit" class="draftInput" style="max-width:80px;padding:8px 4px;font-size:12px;">
+          <option value="علبة" ${row.unit==='علبة'?'selected':''}>علبة</option>
+          <option value="شريط" ${row.unit==='شريط'?'selected':''}>شريط</option>
+          <option value="امبول" ${row.unit==='امبول'?'selected':''}>امبول</option>
+          <option value="وحدة" ${row.unit==='وحدة'?'selected':''}>وحدة</option>
+        </select>
+        ${reservationDraftItems.length>1 ? `<button class="rm" data-i="${i}">✕</button>` : ''}
+      </div>
+      <div class="row" style="gap:6px;">
+        <input type="text" placeholder="اسم الفرع اللي هيجي منه الصنف" value="${esc(row.branch)}" data-i="${i}" data-f="branch" class="draftInput">
+        <label style="display:flex;align-items:center;gap:6px;font-size:12px;cursor:pointer;margin:0;background:var(--surface);padding:4px 8px;border-radius:6px;border:1px solid var(--border);flex:0 0 auto;">
+          <input type="checkbox" data-i="${i}" data-f="isPaid" class="draftChk" ${row.isPaid?'checked':''} style="width:16px;height:16px;accent-color:var(--primary);">
+          <span>خالص الثمن</span>
+        </label>
+      </div>
+    </div>
+  `).join('');
+
+  wrap.querySelectorAll('.draftInput').forEach(inp=>{
+    inp.oninput = ()=>{ reservationDraftItems[inp.dataset.i][inp.dataset.f] = inp.value; };
+    inp.onchange = ()=>{ reservationDraftItems[inp.dataset.i][inp.dataset.f] = inp.value; };
+  });
+
+  wrap.querySelectorAll('.draftChk').forEach(chk=>{
+    chk.onchange = ()=>{ reservationDraftItems[chk.dataset.i].isPaid = chk.checked; };
+  });
+
+  wrap.querySelectorAll('.resItemNoInp').forEach(noInp=>{
+    const idx = noInp.dataset.i;
+    const descInp = wrap.querySelector(`.resItemDescInp[data-i="${idx}"]`);
+    noInp.oninput = ()=>{
+      reservationDraftItems[idx].itemNo = noInp.value;
+      const val = noInp.value.trim();
+      if(itemDatabase[val] && descInp){
+        descInp.value = itemDatabase[val];
+        reservationDraftItems[idx].itemDesc = itemDatabase[val];
+      }
+    };
+  });
+
+  wrap.querySelectorAll('.rm').forEach(btn=>{
+    btn.onclick = ()=>{ reservationDraftItems.splice(Number(btn.dataset.i),1); renderResDraftRows(); };
+  });
+}
+
+function resReadForm(){
+  const name = document.getElementById('resName').value.trim();
+  const phone = document.getElementById('resPhone').value.trim();
+  const note = document.getElementById('resNote').value.trim();
+  const staffCode = document.getElementById('resStaffCode').value.trim();
+  const items = reservationDraftItems.filter(r=>r.itemNo.trim() || r.itemDesc.trim()).map(r=>({
+    itemNo:r.itemNo.trim(), itemDesc:r.itemDesc.trim(), qty:r.qty.trim(), unit:r.unit||'علبة', branch:r.branch.trim(), isPaid:!!r.isPaid
+  }));
+
+  if(!name || !phone){ showToast('من فضلك ادخل اسم العميل ورقم الموبايل'); return null; }
+  if(items.length===0){ showToast('من فضلك ادخل صنف واحد على الأقل'); return null; }
+  if(!staffCode){ showToast('من فضلك ادخل كود الزميل القائم بالإدخال'); return null; }
+  return { name, phone, note, staffCode, items };
+}
+
+function resWhatsAppMessage(f){
+  let msg = `🔔 *حجز جديد في الصيدلية*\n\n`;
+  msg += `👤 *اسم العميل:* ${f.name}\n`;
+  msg += `📞 *الموبايل:* ${f.phone}\n\n`;
+  msg += `💊 *الأصناف المحجوزة:*\n`;
+  f.items.forEach((it, index) => {
+    const paymentStatus = it.isPaid ? '✅ خالص الثمن (مدفوع)' : '⚠️ غير خالص (يُدفع عند الاستلام)';
+    const qtyText = (it.qty || '1') + ' ' + (it.unit || 'علبة');
+    msg += `\n📌 *${index + 1}. ${it.itemDesc}* (كود: ${it.itemNo || 'بدون'})\n`;
+    msg += `   • الكمية: ${qtyText}\n`;
+    msg += `   • الحالة: ${paymentStatus}\n`;
+    if(it.branch) {
+      msg += `   • الفرع: ${it.branch}\n`;
+    }
+  });
+  if(f.note) {
+    msg += `\n📝 *ملاحظات:* ${f.note}\n`;
+  }
+  msg += `\n👨‍💻 *القائم بالإدخال:* ${f.staffCode}`;
+  return msg;
+}
+
+/* sendWhatsApp = true: الحفظ وإرسال الرسالة للواتساب (السلوك القديم زي ما هو)
+   sendWhatsApp = false: حفظ الحجز في الحجوزات النشطة فقط، من غير رسالة ومن غير واتساب */
+async function saveReservation(sendWhatsApp){
+  const f = resReadForm();
+  if(!f) return false;
+
+  const newRes = {
+    id: uid(),
+    customerName: f.name,
+    phone: f.phone,
+    items: f.items,
+    note: f.note,
+    status: 'لم يتم التواصل',
+    staffCode: f.staffCode,
+    createdAt: new Date().toISOString(),
+    replies: [],
+    reactions: []
+  };
+
+  try{
+    await sbInsert('reservations', buildReservationRow(newRes));
+  }catch(e){
+    showToast('الحجز ما اتحفظش، جرّب تاني');
+    return false;
+  }
+  state.reservations.unshift(newRes);
+
+  if(sendWhatsApp){
+    const whatsappUrl = `https://api.whatsapp.com/send?text=${encodeURIComponent(resWhatsAppMessage(f))}`;
+    window.open(whatsappUrl, '_blank');
+  }
+
+  document.getElementById('resName').value='';
+  document.getElementById('resPhone').value='';
+  document.getElementById('resNote').value='';
+  document.getElementById('resStaffCode').value='';
+  reservationDraftItems = [{itemNo:'', itemDesc:'', qty:'', unit:'علبة', branch:'', isPaid:false}];
+  renderResDraftRows();
+  renderReservationsList();
+
+  showToast(sendWhatsApp ? 'تم حفظ الحجز وضمه للحجوزات النشطة بنجاح!' : 'تم حفظ الحجز في الحجوزات النشطة');
+  return true;
+}
+
+async function onSaveReservation(){ return saveReservation(true); }
+
+function resToArabic(n){
+  return String(n).replace(/[0-9]/g, d=>'٠١٢٣٤٥٦٧٨٩'[Number(d)]);
+}
+
+function resWhen(iso){
+  if(!iso) return '';
+  try{
+    const d = new Date(iso);
+    const day = new Intl.DateTimeFormat('ar-EG', { timeZone:'Africa/Cairo', day:'numeric', month:'long', year:'numeric' }).format(d);
+    const clock = new Intl.DateTimeFormat('ar-EG', { timeZone:'Africa/Cairo', hour:'numeric', minute:'2-digit' }).format(d);
+    return day + '، ' + clock;
+  }catch(e){ return fmtDate(iso); }
+}
+
+function resReplyCountLabel(n){
+  if(n===1) return 'رد واحد';
+  if(n===2) return 'ردين';
+  return resToArabic(n) + ' ردود';
+}
+
+function resReactKey(id){ return 'pa_res_react_' + id; }
+function resMyReaction(id){
+  try{ return localStorage.getItem(resReactKey(id)) || ''; }catch(e){ return ''; }
+}
+
+async function resToggleReaction(id, emoji){
+  const r = state.reservations.find(x=>x.id===id);
+  if(!r) return;
+  const list = Array.isArray(r.reactions) ? r.reactions.slice() : [];
+  const mine = resMyReaction(id);
+  const lastIndex = (e)=> { for(let i=list.length-1;i>=0;i--){ if(list[i] && list[i].emoji===e) return i; } return -1; };
+
+  if(mine === emoji){
+    const i = lastIndex(emoji);
+    if(i >= 0) list.splice(i,1);
+    try{ localStorage.removeItem(resReactKey(id)); }catch(e){}
+  } else {
+    if(mine){
+      const i = lastIndex(mine);
+      if(i >= 0) list.splice(i,1);
+    }
+    list.push({ emoji, at: new Date().toISOString() });
+    try{ localStorage.setItem(resReactKey(id), emoji); }catch(e){}
+  }
+
+  try{
+    await sbUpdate('reservations', id, { reactions: list });
+  }catch(e){
+    showToast('التفاعل ما اتحفظش، جرّب تاني');
+    return;
+  }
+  r.reactions = list;
+  renderReservationsList();
+}
+
+function resAskName(replyText, onConfirm){
+  const overlay = document.createElement('div');
+  overlay.className = 'modal-overlay';
+  overlay.innerHTML = `
+    <div class="modal-box">
+      <h3>قبل الإرسال، اكتب اسمك</h3>
+      <div class="res-quote">${esc(replyText)}</div>
+      <label>اسمك</label>
+      <input type="text" id="resWhoName" placeholder="مثال: محمود">
+      <div class="modal-actions">
+        <button class="btn secondary" id="resWhoCancel">إلغاء</button>
+        <button class="btn" id="resWhoSend">إرسال</button>
+      </div>
+    </div>`;
+  document.body.appendChild(overlay);
+  const inp = overlay.querySelector('#resWhoName');
+  const sendBtn = overlay.querySelector('#resWhoSend');
+  setTimeout(()=>{ try{ inp.focus(); }catch(e){} }, 60);
+  overlay.querySelector('#resWhoCancel').onclick = ()=>overlay.remove();
+  sendBtn.onclick = async ()=>{
+    const who = inp.value.trim();
+    if(!who){ showToast('اكتب اسمك عشان يبان مين كتب الرد'); return; }
+    sendBtn.disabled = true;
+    const ok = await onConfirm(who);
+    if(ok === false) sendBtn.disabled = false;
+    else overlay.remove();
+  };
+}
+
+async function resSendReply(id){
+  const inp = document.querySelector(`input[data-compose="${id}"]`);
+  const text = ((inp && inp.value) || '').trim();
+  if(!text){ showToast('اكتب الرد الأول'); return; }
+  const r = state.reservations.find(x=>x.id===id);
+  if(!r) return;
+
+  resAskName(text, async (who)=>{
+    const reply = { id: uid(), author: who, text: text, at: new Date().toISOString() };
+    const next = (Array.isArray(r.replies) ? r.replies : []).concat([reply]);
+    try{
+      await sbUpdate('reservations', id, { replies: next });
+    }catch(e){
+      showToast('الرد ما اتحفظش، جرّب تاني');
+      return false;
+    }
+    r.replies = next;
+    renderReservationsList();
+    showToast('تم إضافة الرد');
+    return true;
+  });
+}
+
+function renderReservationsList(){
+  const list = document.getElementById('resList');
+  if(!list) return;
+  const q = state.search.reservations.trim().toLowerCase();
+  const items = state.reservations.filter(r=>{
+    if(r.status==='أرشيف') return false;
+    if(state.filters.resStatus!=='all' && r.status!==state.filters.resStatus) return false;
+    if(q){
+      const matchClient = r.customerName.toLowerCase().includes(q) || r.phone.includes(q);
+      const matchItem = r.items.some(it=>it.itemDesc.toLowerCase().includes(q) || it.itemNo.toLowerCase().includes(q));
+      if(!matchClient && !matchItem) return false;
+    }
+    return true;
+  });
+
+  if(items.length===0){ list.innerHTML = `<div class="empty-state">لا توجد حجوزات نشطة حالياً</div>`; return; }
+
+  list.innerHTML = items.map((r, idx)=>{
+    const replies = Array.isArray(r.replies) ? r.replies : [];
+    const reacts = Array.isArray(r.reactions) ? r.reactions : [];
+    const counts = {};
+    reacts.forEach(x=>{ if(x && x.emoji) counts[x.emoji] = (counts[x.emoji] || 0) + 1; });
+    const mine = resMyReaction(r.id);
+    const pills = RES_REACTION_SET.filter(e=>counts[e]).map(e=>`
+      <button class="res-react ${mine===e?'on':''}" data-react="${e}" data-id="${r.id}">${e}<span>${resToArabic(counts[e])}</span></button>
+    `).join('');
+
+    return `
+    <div class="item-card">
+      <div class="res-wa-head">
+        <span class="res-wa-no">#${idx+1}</span>
+        <span class="res-stamp">🕓 ${esc(resWhen(r.createdAt))}</span>
+        <select data-id="${r.id}" class="resStatusSelect badge ${r.status==='تم الرد'?'green':r.status==='تم الالغاء'?'red':'amber'}" style="border:none;cursor:pointer;">
+          <option value="لم يتم التواصل" ${r.status==='لم يتم التواصل'?'selected':''}>لم يتم التواصل</option>
+          <option value="تم الرد" ${r.status==='تم الرد'?'selected':''}>تم الرد</option>
+          <option value="تم الالغاء" ${r.status==='تم الالغاء'?'selected':''}>تم الالغاء</option>
+        </select>
+        <button class="edit-btn-icon" data-id="${r.id}" title="تعديل الحجز">✏️</button>
+      </div>
+
+      <div class="res-wa">
+        <div class="wa-line wa-head">🔔 <b>حجز جديد في الصيدلية</b></div>
+        <div class="wa-line"><span class="wa-lbl">👤 اسم العميل:</span> <b>${esc(r.customerName)}</b></div>
+        <div class="wa-line"><span class="wa-lbl">📞 الموبايل:</span> <a href="tel:${esc(r.phone)}" class="wa-phone">${esc(r.phone)}</a></div>
+        <div class="wa-line wa-sec">💊 <b>الأصناف المحجوزة:</b></div>
+        ${r.items.map((it,i)=>`
+          <div class="wa-item">
+            <div class="wa-item-t">📌 <b>${i+1}. ${esc(it.itemDesc)}</b> <span class="wa-code">(كود: ${esc(it.itemNo || 'بدون')})</span></div>
+            <div class="wa-sub">• الكمية: ${esc(it.qty || '1')} ${esc(it.unit || 'علبة')}</div>
+            <div class="wa-sub">• الحالة: ${it.isPaid ? '<span class="paid-badge">✅ خالص الثمن (مدفوع)</span>' : '<span class="unpaid-badge">⚠️ غير خالص (يُدفع عند الاستلام)</span>'}</div>
+            ${it.branch ? `<div class="wa-sub">• الفرع: ${esc(it.branch)}</div>` : ''}
+          </div>
+        `).join('')}
+        ${r.note ? `<div class="wa-line"><span class="wa-lbl">📝 ملاحظات:</span> ${esc(r.note)}</div>` : ''}
+        <div class="wa-line"><span class="wa-lbl">👨‍💻 القائم بالإدخال:</span> <b>${esc(r.staffCode || 'غير محدد')}</b></div>
+      </div>
+
+      <div class="res-chat">
+        <div class="res-reacts">
+          ${pills}
+          <button class="res-react-add" data-palette="${r.id}" title="إضافة تفاعل">＋</button>
+          <div class="res-palette" data-palette-box="${r.id}" hidden>
+            ${RES_REACTION_SET.map(e=>`<button class="res-react" data-react="${e}" data-id="${r.id}">${e}</button>`).join('')}
+          </div>
+          ${replies.length ? `<span class="res-count">${resReplyCountLabel(replies.length)}</span>` : ''}
+        </div>
+        <div class="res-thread">
+          ${replies.map(b=>`
+            <div class="res-bub">
+              <div class="who"><span>${esc(b.author)}</span><span class="when">${esc(resWhen(b.at))}</span></div>
+              <div class="txt">${esc(b.text)}</div>
+            </div>
+          `).join('')}
+        </div>
+        <div class="res-compose">
+          <input type="text" placeholder="اكتب رد للزملاء..." data-compose="${r.id}">
+          <button class="res-send" data-send="${r.id}" title="إرسال"><span>➤</span></button>
+        </div>
+      </div>
+
+      <div class="res-foot">
+        <button class="btn small danger resArchiveBtn" data-id="${r.id}">أرشفة الحجز</button>
+      </div>
+    </div>
+  `;
+  }).join('');
+
+  list.querySelectorAll('.res-thread').forEach(t=>{ t.scrollTop = t.scrollHeight; });
+
+  list.querySelectorAll('.resStatusSelect').forEach(sel=>{
+    sel.onchange = async ()=>{
+      const id = sel.dataset.id;
+      const status = sel.value;
+      await sbUpdate('reservations', id, { status });
+      const obj = state.reservations.find(x=>x.id===id);
+      if(obj) obj.status = status;
+      renderReservationsList(); showToast('تم تحديث حالة التواصل');
+    };
+  });
+
+  list.querySelectorAll('.resArchiveBtn').forEach(btn=>{
+    btn.onclick = async ()=>{
+      const id = btn.dataset.id;
+      if(confirm('هل انتهيت من هذا الحجز وتريد نقله إلى الأرشيف؟')){
+        await sbUpdate('reservations', id, { status: 'أرشيف' });
+        const obj = state.reservations.find(x=>x.id===id);
+        if(obj) obj.status = 'أرشيف';
+        renderReservationsList();
+        showToast('تم أرشفة الحجز ونقله لشاشة الأرشيف');
+      }
+    };
+  });
+
+  list.querySelectorAll('.edit-btn-icon').forEach(btn=>{
+    btn.onclick = ()=>{
+      const r = state.reservations.find(x=>x.id===btn.dataset.id);
+      if(!r) return;
+      openEditModal('تعديل الحجز', `
+        <label>اسم العميل</label><input type="text" id="edResName" value="${esc(r.customerName)}">
+        <label>رقم الموبايل</label><input type="text" id="edResPhone" value="${esc(r.phone)}">
+        <label>ملاحظة الحجز</label><textarea id="edResNote" rows="2">${esc(r.note)}</textarea>
+        <label>كود الزميل</label><input type="text" id="edResStaff" value="${esc(r.staffCode)}">
+      `, async (modal)=>{
+        const patch = {
+          customerName: modal.querySelector('#edResName').value.trim(),
+          phone: modal.querySelector('#edResPhone').value.trim(),
+          note: modal.querySelector('#edResNote').value.trim(),
+          staffCode: modal.querySelector('#edResStaff').value.trim()
+        };
+        await sbUpdate('reservations', r.id, buildReservationRow({...r, ...patch}));
+        Object.assign(r, patch);
+        renderReservationsList(); showToast('تم التعديل بنجاح');
+      });
+    };
+  });
+
+  list.querySelectorAll('.res-react[data-react]').forEach(btn=>{
+    btn.onclick = ()=>resToggleReaction(btn.dataset.id, btn.dataset.react);
+  });
+
+  list.querySelectorAll('.res-react-add').forEach(btn=>{
+    btn.onclick = ()=>{
+      const box = list.querySelector(`.res-palette[data-palette-box="${btn.dataset.palette}"]`);
+      if(box) box.hidden = !box.hidden;
+    };
+  });
+
+  list.querySelectorAll('.res-send').forEach(btn=>{
+    btn.onclick = ()=>resSendReply(btn.dataset.send);
+  });
+
+  list.querySelectorAll('input[data-compose]').forEach(inp=>{
+    inp.onkeydown = (e)=>{ if(e.key === 'Enter'){ e.preventDefault(); resSendReply(inp.dataset.compose); } };
+  });
+}
+/* TAB 4: قاعدة البيانات والأصناف الذكية */
+function mountDatabaseTab(root){
+  root.innerHTML = `
+    <div class="card">
+      <p class="section-title">📥 رفع شيت الأصناف (Excel / CSV)</p>
+      <p style="font-size:12.5px;color:var(--muted);margin-bottom:10px;">
+        اختر ملف شيت الأصناف لتفعيل الإكمال التلقائي الفوري لكود الصنف في جميع أقسام الموقع.
+      </p>
+      <input type="file" id="excelFileInp" accept=".xlsx, .xls, .csv">
+      <button class="btn" id="uploadExcelBtn">حفظ وتفعيل الأصناف</button>
+    </div>
+
+    <div class="card">
+      <div class="section-title">
+        <span>الأصناف المسجلة (${Object.keys(itemDatabase).length} صنف)</span>
+        <button class="btn small danger" id="clearDbBtn">حذف القاعدة</button>
+      </div>
+      <div class="searchbar"><input type="search" id="dbSearch" placeholder="ابحث بكود الصنف أو بالاسم..."></div>
+      <div id="dbItemsList" style="max-height:300px;overflow-y:auto;"></div>
+    </div>
+  `;
+
+  root.querySelector('#uploadExcelBtn').onclick = ()=>{
+    const fileInput = root.querySelector('#excelFileInp');
+    if(!fileInput.files || !fileInput.files[0]){ showToast('من فضلك اختر ملف أولاً'); return; }
+    const reader = new FileReader();
+    reader.onload = (e)=>{
+      try{
+        const data = new Uint8Array(e.target.result);
+        const workbook = XLSX.read(data, {type: 'array'});
+        const firstSheetName = workbook.SheetNames[0];
+        const worksheet = workbook.Sheets[firstSheetName];
+        const json = XLSX.utils.sheet_to_json(worksheet, {defval:''});
+
+        const parsed = {};
+        json.forEach(row=>{
+          let noKey = Object.keys(row).find(k=>/no|code|رقم|كود/i.test(k));
+          let descKey = Object.keys(row).find(k=>/desc|name|اسم|وصف/i.test(k));
+
+          if(!noKey || !descKey){
+            const keys = Object.keys(row);
+            noKey = keys[0];
+            descKey = keys[1];
+          }
+
+          if(noKey && descKey && row[noKey]){
+            const code = String(row[noKey]).trim();
+            const desc = String(row[descKey]).trim();
+            if(code && desc) parsed[code] = desc;
+          }
+        });
+
+        paApplyCatalog(parsed, 'تم استيراد').then(()=>renderDbItemsList());
+      }catch(err){
+        showToast('حدث خطأ أثناء قراءة الملف');
+      }
+    };
+    reader.readAsArrayBuffer(fileInput.files[0]);
+  };
+
+  root.querySelector('#clearDbBtn').onclick = ()=>{
+    if(confirm('هل أنت متأكد من إفراغ قاعدة الأصناف؟')){
+      itemDatabase = {};
+      localStorage.removeItem('ph_item_database');
+      renderDbItemsList();
+      showToast('تم إفراغ القاعدة');
+    }
+  };
+
+  root.querySelector('#dbSearch').oninput = (e)=>{
+    renderDbItemsList(e.target.value);
+  };
+
+  renderDbItemsList();
+}
+
+function renderDbItemsList(query=''){
+  const list = document.getElementById('dbItemsList');
+  if(!list) return;
+  const entries = Object.entries(itemDatabase);
+  const q = query.trim().toLowerCase();
+  const filtered = entries.filter(([code, desc])=> !q || code.toLowerCase().includes(q) || desc.toLowerCase().includes(q));
+
+  if(filtered.length===0){
+    list.innerHTML = `<div class="empty-state">لا توجد أصناف مسجلة حالياً</div>`;
+    return;
+  }
+
+  list.innerHTML = `
+    <table style="width:100%;border-collapse:collapse;font-size:13px;">
+      <thead>
+        <tr style="background:var(--card-bg);text-align:right;">
+          <th style="padding:8px;border:1px solid var(--border);">الكود (No)</th>
+          <th style="padding:8px;border:1px solid var(--border);">اسم الصنف (Description)</th>
+        </tr>
+      </thead>
+      <tbody>
+        ${filtered.slice(0, 100).map(([code, desc])=>`
+          <tr>
+            <td style="padding:6px 8px;border:1px solid var(--border);font-weight:700;">${esc(code)}</td>
+            <td style="padding:6px 8px;border:1px solid var(--border);">${esc(desc)}</td>
+          </tr>
+        `).join('')}
+      </tbody>
+    </table>
+    ${filtered.length > 100 ? `<div style="text-align:center;font-size:12px;color:var(--muted);margin-top:8px;">يتم عرض أول 100 صنف فقط من إجمالي ${filtered.length}</div>` : ''}
+  `;
+}
+
+/* TAB 5: عميل شهري */
+let monthlyDraftItems = [{name:'', qty:'', freq:'يومي'}];
+
+function mountMonthlyTab(root){
+  monthlyDraftItems = [{name:'', qty:'', freq:'يومي'}];
+  root.innerHTML = `
+    <div class="pillnav" style="display:flex;gap:6px;margin-bottom:12px;">
+      <button id="mSubNew" class="btn small ${state.monthlySub==='new'?'':'secondary'}" style="flex:1;">تسجيل عميل جديد</button>
+      <button id="mSubList" class="btn small ${state.monthlySub==='list'?'':'secondary'}" style="flex:1;">قائمة العملاء</button>
+    </div>
+    <div id="monthlySubContent"></div>
+  `;
+  root.querySelector('#mSubNew').onclick = ()=>{ state.monthlySub='new'; renderMonthlySub(); };
+  root.querySelector('#mSubList').onclick = ()=>{ state.monthlySub='list'; renderMonthlySub(); };
+  renderMonthlySub();
+}
+
+function renderMonthlySub(){
+  const wrap = document.getElementById('monthlySubContent');
+  if(!wrap) return;
+  wrap.innerHTML = '';
+  if(state.monthlySub==='new') mountMonthlyNewSub(wrap);
+  else mountMonthlyListSub(wrap);
+}
+
+function mountMonthlyNewSub(root){
+  root.innerHTML = `
+    <div class="card">
+      <p class="section-title">إضافة عميل صرف شهري جديد</p>
+      <label>اسم العميل</label>
+      <input type="text" id="mcName" placeholder="اسم العميل">
+      <label>رقم الموبايل</label>
+      <input type="tel" id="mcPhone" placeholder="رقم الموبايل">
+      
+      <div style="margin:10px 0;">
+        <label><input type="checkbox" id="mcIsContract" style="width:auto;margin-left:6px;"> هل الصرف يتبع تعاقد / شركة؟</label>
+      </div>
+
+      <div id="mcContractFields" style="display:none;background:var(--card-bg);padding:10px;border-radius:var(--radius-sm);margin-bottom:10px;">
+        <label>يوم الاستحقاق الشهري (1 إلى 31)</label>
+        <input type="number" id="mcDueDay" min="1" max="31" value="1">
+        <label>اسم الشركة / الجهة</label>
+        <input type="text" id="mcCompanyName" placeholder="اسم الشركة المتعاقد معها">
+        <label>رقم الكارنيه</label>
+        <input type="text" id="mcCardNo" placeholder="رقم الكارنيه أو البوليصة">
+      </div>
+
+      <label>أدوية الصرف الشهري</label>
+      <div id="mcItemsWrap"></div>
+      <button class="btn ghost" id="mcAddRow">+ إضافة دواء آخر</button>
+
+      <label>كود الزميل (القائم بالإدخال) *</label>
+      <input type="text" id="mcStaffCode" placeholder="أدخل كودك الوظيفي">
+      <button class="btn" id="mcSaveBtn">حفظ عميل الصرف الشهري</button>
+    </div>
+  `;
+
+  const isContractChk = root.querySelector('#mcIsContract');
+  const contractFields = root.querySelector('#mcContractFields');
+  isContractChk.onchange = ()=>{ contractFields.style.display = isContractChk.checked ? 'block':'none'; };
+
+  renderMonthlyDraftRows();
+  root.querySelector('#mcAddRow').onclick = ()=>{ monthlyDraftItems.push({name:'',qty:'',freq:'يومي'}); renderMonthlyDraftRows(); };
+  root.querySelector('#mcSaveBtn').onclick = onSaveMonthlyCustomer;
+}
+
+function renderMonthlyDraftRows(){
+  const wrap = document.getElementById('mcItemsWrap');
+  if(!wrap) return;
+  wrap.innerHTML = monthlyDraftItems.map((row,i)=>`
+    <div class="draft-row" style="margin-bottom:6px;">
+      <input type="text" placeholder="اسم الدواء" value="${esc(row.name)}" data-i="${i}" data-f="name" class="draftInput">
+      <input type="text" placeholder="الكمية" value="${esc(row.qty)}" data-i="${i}" data-f="qty" class="draftInput" style="max-width:70px;">
+      <select data-i="${i}" data-f="freq" class="draftInput" style="max-width:100px;">
+        <option value="يومي" ${row.freq==='يومي'?'selected':''}>يومي</option>
+        <option value="أسبوعي" ${row.freq==='أسبوعي'?'selected':''}>أسبوعي</option>
+        <option value="شهري" ${row.freq==='شهري'?'selected':''}>شهري</option>
+      </select>
+      ${monthlyDraftItems.length>1 ? `<button class="rm" data-i="${i}">✕</button>` : ''}
+    </div>
+  `).join('');
+  wrap.querySelectorAll('.draftInput').forEach(inp=>{
+    inp.oninput = ()=>{ monthlyDraftItems[inp.dataset.i][inp.dataset.f] = inp.value; };
+    inp.onchange = ()=>{ monthlyDraftItems[inp.dataset.i][inp.dataset.f] = inp.value; };
+  });
+  wrap.querySelectorAll('.rm').forEach(btn=>{
+    btn.onclick = ()=>{ monthlyDraftItems.splice(Number(btn.dataset.i),1); renderMonthlyDraftRows(); };
+  });
+}
+
+async function onSaveMonthlyCustomer(){
+  const name = document.getElementById('mcName').value.trim();
+  const phone = document.getElementById('mcPhone').value.trim();
+  const staffCode = document.getElementById('mcStaffCode').value.trim();
+  const isContract = document.getElementById('mcIsContract').checked;
+  const dueDay = Number(document.getElementById('mcDueDay').value) || 1;
+  const companyName = document.getElementById('mcCompanyName').value.trim();
+  const cardNo = document.getElementById('mcCardNo').value.trim();
+
+  const items = monthlyDraftItems.filter(r=>r.name.trim()).map(r=>({ name:r.name.trim(), qty:r.qty.trim(), freq:r.freq }));
+
+  if(!name || !phone){ showToast('من فضلك ادخل اسم العميل ورقم الموبايل'); return; }
+  if(items.length===0){ showToast('من فضلك ادخل دواء واحد على الأقل'); return; }
+  if(!staffCode){ showToast('من فضلك ادخل كود الزميل القائم بالإدخال'); return; }
+
+  const payload = {
+    id: uid(), name, phone, staffCode, isContract, dueDay, companyName, cardNo,
+    hasCardImage: false, cardImageData: null, items,
+    history: [], cycle: { monthKey: todayInfo().monthKey, contacted: false, dispensed: false },
+    createdAt: new Date().toISOString()
+  };
+
+  await sbInsert('monthly_customers', buildMonthlyRow(payload));
+  state.monthly.unshift(payload);
+  showToast('تم حفظ عميل الصرف الشهري بنجاح');
+  state.monthlySub = 'list'; renderMonthlySub();
+}
+
+function mountMonthlyListSub(root){
+  root.innerHTML = `
+    <div class="card">
+      <div class="section-title">
+        <span>قائمة عملاء الصرف الشهري</span>
+        <div class="actions">
+          <button class="export-btn" id="mcExport">📊 تصدير إلى Excel</button>
+          <button class="refresh" id="mcRefresh">⟳ تحديث</button>
+        </div>
+      </div>
+      <div class="searchbar"><input type="search" id="mcSearch" placeholder="ابحث باسم العميل أو الموبايل أو الشركة..."></div>
+      <div class="filters">
+        <select id="mcFilterType"><option value="all">كل العملاء</option><option value="contract">تعاقدات / شركات</option><option value="normal">عادي</option></select>
+      </div>
+      <div id="mcList"></div>
+    </div>
+  `;
+  root.querySelector('#mcSearch').oninput = (e)=>{ state.search.monthly = e.target.value; renderMonthlyList(); };
+  root.querySelector('#mcFilterType').onchange = (e)=>{ state.filters.monthlyType = e.target.value; renderMonthlyList(); };
+  root.querySelector('#mcRefresh').onclick = async ()=>{
+    state.monthly = await fetchMonthlyCustomers(); renderMonthlyList(); showToast('تم التحديث');
+  };
+  root.querySelector('#mcExport').onclick = ()=>{
+    const data = state.monthly.map((m, idx)=>({
+      'م': idx+1, 'اسم العميل': m.name, 'الموبايل': m.phone, 'النوع': m.isContract?'تعاقد':'عادي',
+      'يوم الاستحقاق': m.dueDay||'-', 'الشركة': m.companyName||'-', 'رقم الكارنيه': m.cardNo||'-',
+      'الأدوية': m.items.map(it=>`${it.name} (${it.qty} - ${it.freq})`).join(' | '),
+      'كود الزميل': m.staffCode, 'تاريخ الإضافة': fmtDate(m.createdAt)
+    }));
+    exportToExcel('عملاء_الصرف_الشهري', data);
+  };
+  renderMonthlyList();
+}
+
+function renderMonthlyList(){
+  const list = document.getElementById('mcList');
+  if(!list) return;
+  const q = state.search.monthly.trim().toLowerCase();
+  const customers = state.monthly.filter(m=>{
+    if(state.filters.monthlyType==='contract' && !m.isContract) return false;
+    if(state.filters.monthlyType==='normal' && m.isContract) return false;
+    if(q && !(m.name.toLowerCase().includes(q) || m.phone.includes(q) || (m.companyName && m.companyName.toLowerCase().includes(q)))) return false;
+    return true;
+  });
+
+  if(customers.length===0){ list.innerHTML = `<div class="empty-state">لا توجد عملاء صرف شهري مطابقين</div>`; return; }
+
+  list.innerHTML = customers.map((m, idx)=>`
+    <div class="item-card">
+      <div class="top-row">
+        <div>
+          <div class="title">
+            <span>#${idx+1} ${esc(m.name)}</span>
+            <span class="badge ${m.isContract?'green':'grey'}">${m.isContract?'تعاقد ('+esc(m.companyName||'شركة')+')':'صرف عادي'}</span>
+          </div>
+          <div class="sub">📞 موبايل: <a href="tel:${esc(m.phone)}" style="color:var(--primary);font-weight:700;">${esc(m.phone)}</a> ${m.isContract?'· الاستحقاق يوم: <strong>'+m.dueDay+'</strong>':''}</div>
+          <div class="staff-tag">القائم بالإدخال: ${esc(m.staffCode || 'غير محدد')}</div>
+        </div>
+      </div>
+      <ul class="med-list">
+        ${m.items.map(it=>`<li><b>${esc(it.name)}</b> - كمية: ${esc(it.qty)} (${esc(it.freq)})</li>`).join('')}
+      </ul>
+    </div>
+  `).join('');
+}
+
+
+/* ================= تبويب الأدوية (بحث بالاسم التجاري + المثائل) ================= */
+const DG_ROWS = (window.DRUGS_DATA && window.DRUGS_DATA.rows) ? window.DRUGS_DATA.rows : [];
+const DG_COMPANIES = (window.DRUGS_DATA && window.DRUGS_DATA.companies) || [];
+const DG_BUILT = (window.DRUGS_DATA && window.DRUGS_DATA.built) || '';
+const DG_AR_ACTIVE = {"paracetamol":"باراسيتامول","acetaminophen":"باراسيتامول","amoxicillin":"اموكسيسيلين","clavulanic acid":"كلافولانيك","diclofenac":"ديكلوفيناك","ibuprofen":"ايبوبروفين","metformin":"ميتفورمين","omeprazole":"اوميبرازول","esomeprazole":"ايزوميبرازول","cetirizine":"سيتيريزين","loratadine":"لوراتادين","azithromycin":"ازيثرومايسين","clarithromycin":"كلاريثرومايسين","ceftriaxone":"سيفترياكسون","ciprofloxacin":"سيبروفلوكساسين","metronidazole":"ميترونيدازول","salbutamol":"سالبوتامول","bisoprolol":"بيسوبرولول","rosuvastatin":"روسوفاستاتين","atorvastatin":"اتورفاستاتين","sitagliptin":"سيتاجليبتين","levothyroxine":"ليفوثيروكسين","pantoprazole":"بانتوبرازول","ranitidine":"رانيتيدين","amlodipine":"املوديبين","losartan":"لوسارتان","valsartan":"فالسارتان","sacubitril":"ساكوبيتريل","empagliflozin":"امباجليفلوزين","dapagliflozin":"داباجليفلوزين","apixaban":"ابيكسابان","rivaroxaban":"ريفاروكسابان","warfarin":"وارفارين","insulin glargine":"انسولين","prednisolone":"بريدنيزولون","dexamethasone":"ديكساميثازون","hydrocortisone":"هيدروكورتيزون","betamethasone":"بيتاميثازون","fluconazole":"فلوكونازول","acyclovir":"اسيكلوفير","amitriptyline":"اميتريبتيلين","sertraline":"سيرترالين","fluoxetine":"فلوكسيتين","pregabalin":"بريجابالين","gabapentin":"جابابنتين","carbamazepine":"كاربامازيبين","valproic acid":"فالبرويك","levetiracetam":"ليفيتيراسيتام","tramadol":"ترامادول","ketorolac":"كيتورولاك","lornoxicam":"لورنوكسيكام","aceclofenac":"اسيكلوفيناك","etoricoxib":"ايتوريكوكسيب","celecoxib":"سيليكوكسيب","nimesulide":"نيميسوليد","hyoscine":"هيوسين","domperidone":"دومبيريدون","metoclopramide":"ميتوكلوبراميد","ondansetron":"اوندانسيترون","lactulose":"لاكتيولوز","furosemide":"فوروسيميد","spironolactone":"سبيرونولاكتون","hydrochlorothiazide":"هيدروكلوروثيازيد","carvedilol":"كارفيديلول","atenolol":"اتينولول","nebivolol":"نيبيفولول","methyldopa":"ميثيلدوبا","clopidogrel":"كلوبيدوجريل","aspirin":"اسبرين","heparin":"هيبارين","enoxaparin":"اينوكسابارين","levofloxacin":"ليفوفلوكساسين","moxifloxacin":"موكسيفلوكساسين","doxycycline":"دوكسيسيكلين","tetracycline":"تتراسيكلين","cefixime":"سيفيكسيم","cefuroxime":"سيفيوروكسيم","cephalexin":"سيفاليكسين","ampicillin":"امبيسيلين","vancomycin":"فانكومايسين","gentamicin":"جنتاميسين","tobramycin":"توبراميسين","nitrofurantoin":"نيتروفورانتوين","albendazole":"البندازول","mebendazole":"ميبندازول","ivermectin":"ايفرمكتين","hydroxychloroquine":"هيدروكسيكلوروكوين","methotrexate":"ميثوتريكسات","allopurinol":"الوبيورينول","febuxostat":"فيبوكسوستات","colchicine":"كولشيسين","tamsulosin":"تامسولوسين","sildenafil":"سيلدينافيل","tadalafil":"تادالافيل","finasteride":"فيناستيريد","vitamin c":"فيتامين سي","ascorbic acid":"فيتامين سي","vitamin d3":"فيتامين د","cholecalciferol":"فيتامين د","folic acid":"فوليك","ferrous fumarate":"حديد","iron":"حديد","zinc":"زنك","calcium":"كالسيوم","calamine":"كالامين","diosmin":"ديوسمين","hesperidin":"هيسبيريدين","rutin":"روتين","lactoferrin":"لاكتوفيرين","citicoline":"سيتيكولين","piracetam":"بيراسيتام","trimetazidine":"تريميتازيدين","ivabradine":"ايفابرادين","palmitoylethanolamide":"بالميتويليثانولامايد","glucosamine":"جلوكوزامين","chondroitin":"كوندرويتين","collagen":"كولاجين","biotin":"بيوتين","multivitamins":"مالتي فيتامين","hyaluronic acid":"هيالورونيك","tretinoin":"تريتينوين","clotrimazole":"كلوتريمازول","miconazole":"ميكونازول","permethrin":"بيرميثرين","beclomethasone":"بيكلوميثازون","budesonide":"بوديسونيد","salmeterol":"سالميتيرول","fluticasone":"فلويتيكازون","montelukast":"مونتيلوكاست","theophylline":"ثيوفيلين","levocetirizine":"ليفوسيتيريزين","fexofenadine":"فيكسوفينادين","bilastine":"بيلاستين","rupatadine":"روباتادين","desloratadine":"ديسلوراتادين","mometasone":"موميتازون"};
+const DG_ALIAS = {
+  'يوتيروكس':['إوثيروكس','يوثيروكس','euthyrox'],
+  'فينتولين':['فنتولين','ventolin'],
+  'فنتولين':['فينتولين','ventolin'],
+  'بنادول':['بانادول','panadol'],
+  'بانادول':['بنادول','panadol'],
+  'كونجستال':['كونجيستال','congestal'],
+  'كونجيستال':['كونجستال','congestal'],
+  'كتافلام':['كاتافلام','cataflam'],
+  'كاتافلام':['كتافلام','cataflam'],
+  'زيرتك':['زيرتيك','zyrtec'],
+  'زيرتيك':['زيرتك','zyrtec'],
+  'جلوكوفاج':['جلايكوفاج','glucophage'],
+  'بروفين':['بروفن','brufen'],
+  'لوسك':['لوزك','losec'],
+  'اوجمنتين':['اوجمينتين','augmentin'],
+  'اوجمينتين':['اوجمنتين','augmentin'],
+  'نيكسيوم':['نيكسيوم','nexium'],
+  'بوسكوبان':['باسكوبان','buscopan'],
+  'فولتارين':['فولتارين','voltaren'],
+  'كلاريتين':['كلاريتيني','claritine','claritin'],
+  'كونكور':['كونكور','concor'],
+  'كريستور':['كريستور','crestor']
+};
+const DG_STOP = new Set(['قرص','اقراص','كبسوله','كبسولات','شراب','معلق','نقط','كريم','مرهم','جل','لبوس','امبولات','فيال','اكياس','بخاخ','فوار','محلول','بودره','شامبو','صابون','مجم','جم','مل','فم','وريد','عضل','tab','tabs','tablet','tablets','cap','caps','capsule','capsules','syrup','susp','suspension','drops','drop','cream','ointment','gel','supp','supps','amp','amps','vial','vials','sachet','sachets','spray','eff','solution','powder','shampoo','soap','mg','gm','ml','iu','f','c','fc','inj','injection','i','v','h','g','s','er','xr','sr','mr','od','plus','forte','new','baby','kids']);
+
+let DG_IDX = null;
+let dgState = { q:'', view:'search', id:-1 };
+
+function dgArNorm(s){
+  if(!s) return '';
+  s = String(s).replace(/[\u064B-\u065F\u0670\u0640]/g,'');
+  s = s.replace(/[أإآٱ]/g,'ا').replace(/ى/g,'ي').replace(/ة/g,'ه').replace(/ڤ/g,'ف').replace(/گ/g,'ك');
+  return s;
+}
+function dgNorm(s){
+  s = dgArNorm(s).toLowerCase();
+  s = s.replace(/[^a-z0-9\u0600-\u06FF]+/g,' ');
+  return s.replace(/\s+/g,' ').trim();
+}
+function dgActPart(raw){
+  let x = String(raw||'').replace(/\([^)]*\)/g,' ');
+  x = dgNorm(x);
+  x = x.replace(/\b(hcl|hydrochloride|dihydrochloride)\b/g,' ');
+  x = x.replace(/\s+/g,' ').trim();
+  if(x === 'acetaminophen') x = 'paracetamol';
+  return x;
+}
+function dgActParts(active){
+  if(!active) return [];
+  const out = new Set();
+  String(active).split(/[+,&]/).forEach(p=>{ const q = dgActPart(p); if(q) out.add(q); });
+  return Array.from(out).sort();
+}
+function dgBrandToken(s){
+  const toks = dgNorm(s).split(' ');
+  for(const t of toks){ if(t.length>=3 && !DG_STOP.has(t) && !/^\d+$/.test(t)) return t; }
+  return '';
+}
+
+function dgBuild(){
+  if(DG_IDX) return DG_IDX;
+  const n = DG_ROWS.length;
+  const srch = new Array(n), name = new Array(n), eq = new Array(n);
+  const byActive = new Map();
+  const bridge = new Map();
+  for(let i=0;i<n;i++){
+    const r = DG_ROWS[i];
+    const en = dgNorm(r[0]), ar = dgNorm(r[1]), ar2 = dgNorm(r[2]), ac = dgNorm(r[3]);
+    const parts = dgActParts(r[3]);
+    name[i] = [en, ar, ar2];
+    srch[i] = (ar + ' ' + en + ' ' + ar2 + ' ' + ac).trim();
+    eq[i] = parts.join('+') + '#' + (r[4]||'');
+    for(const p of parts){
+      if(!byActive.has(p)) byActive.set(p, []);
+      byActive.get(p).push(i);
+    }
+    const ab = dgBrandToken(r[1]||r[2]), eb = dgBrandToken(r[0]);
+    if(ab && eb && ab!==eb){
+      if(!bridge.has(ab)) bridge.set(ab, new Set());
+      bridge.get(ab).add(eb);
+      if(!bridge.has(eb)) bridge.set(eb, new Set());
+      bridge.get(eb).add(ab);
+    }
+  }
+  // تنظيف الجسر: نخلي بس الروابط الواضحة
+  const cleanBridge = new Map();
+  bridge.forEach((set,k)=>{ if(set.size<=3) cleanBridge.set(k, Array.from(set)); });
+  const eqMap = new Map();
+  for(let i=0;i<n;i++){ const k=eq[i]; if(!eqMap.has(k)) eqMap.set(k,[]); eqMap.get(k).push(i); }
+  // خريطة المواد الفعالة بالعربي -> الإنجليزي
+  const arAct = new Map();
+  for(const k in DG_AR_ACTIVE){
+    const ar = dgNorm(DG_AR_ACTIVE[k]), en = dgNorm(k);
+    if(!arAct.has(ar)) arAct.set(ar, []);
+    arAct.get(ar).push(en);
+  }
+  DG_IDX = { srch, name, eq, byActive, eqMap, bridge: cleanBridge, arAct };
+  return DG_IDX;
+}
+
+function dgAltTokens(idx, t){
+  const out = new Set([t]);
+  if(idx.bridge.has(t)) idx.bridge.get(t).forEach(x=>out.add(x));
+  if(DG_ALIAS[t]) DG_ALIAS[t].forEach(x=>{ out.add(dgNorm(x)); });
+  return Array.from(out);
+}
+
+function dgActiveIds(idx, key){
+  const ids = new Set();
+  const add = k => { const a = idx.byActive.get(k); if(a) a.forEach(x=>ids.add(x)); };
+  add(key);
+  if(key.length >= 4){
+    idx.byActive.forEach((v,k)=>{ if(k.indexOf(key + ' ') === 0) v.forEach(x=>ids.add(x)); });
+  }
+  return Array.from(ids);
+}
+function dgFind(q){
+  const idx = dgBuild();
+  const qn = dgNorm(q);
+  if(!qn) return {rows:[], mode:'', total:0};
+  // مادة فعالة مكتوبة بالعربي
+  if(idx.arAct.has(qn)){
+    let ids = [];
+    for(const en of idx.arAct.get(qn)){ const t = dgActiveIds(idx, en); if(t.length){ ids = t; break; } }
+    if(ids.length) return {rows: ids.slice(0,80), mode:'active', total: ids.length, label:q};
+  }
+  // مادة فعالة بالإنجليزي (اسم كامل)
+  if(idx.byActive.has(qn)){
+    const ids = dgActiveIds(idx, qn);
+    return {rows: ids.slice(0,80), mode:'active', total: ids.length, label:q};
+  }
+  // بحث نصي مع توسيع الأسماء
+  const toks = qn.split(' ').filter(Boolean);
+  const alts = toks.map(t=>dgAltTokens(idx,t));
+  const scored = [];
+  for(let i=0;i<idx.srch.length;i++){
+    const s = idx.srch[i];
+    if(!s) continue;
+    let ok = true;
+    for(let k=0;k<alts.length;k++){
+      let hit = false;
+      for(const a of alts[k]){ if(s.indexOf(a) > -1){ hit = true; break; } }
+      if(!hit){ ok=false; break; }
+    }
+    if(!ok) continue;
+    let score = 3;
+    const en = idx.name[i][0], ar = idx.name[i][1];
+    if(en === qn || ar === qn) score = 0;
+    else if(en.startsWith(qn) || ar.startsWith(qn)) score = 1;
+    else if((' '+en).indexOf(' '+qn) > -1 || (' '+ar).indexOf(' '+qn) > -1) score = 2;
+    scored.push([score, en.length, i]);
+  }
+  scored.sort((a,b)=> a[0]-b[0] || a[1]-b[1]);
+  return {rows: scored.slice(0,80).map(x=>x[2]), mode:'text', total: scored.length, label:q};
+}
+
+function dgClean(s){
+  return String(s||'').replace(/\s*\((?:n\/a|cancell?ed|illegal import)\)\s*/gi,' ').replace(/\s+/g,' ').trim();
+}
+function dgPackKey(en){
+  let s = dgNorm(en).replace(/\b\d{2,}\b/g,' ').replace(/\s+/g,' ').trim();
+  return s;
+}
+function dgRow(i){
+  const r = DG_ROWS[i];
+  return { en:dgClean(r[0]), ar:dgClean(r[1]||r[2]), active:r[3], form:r[4], strength:r[5], comp:(r[6]>=0 ? DG_COMPANIES[r[6]] : '') };
+}
+function dgIsCombo(a){ return !!a && a.indexOf('+') > -1; }
+function dgActiveLabel(a){
+  if(!a) return 'غير محددة';
+  return a.replace(/\(acetaminophen\)/gi,'').replace(/\s*\+\s*/g,' + ');
+}
+function dgChips(){
+  const names = ['بنادول','كونجستال','كتافلام','أوجمنتين','فولتارين','زيرتك','باراسيتامول','ديكلوفيناك'];
+  return `<div class="dg-chips">${names.map(n=>`<button class="dg-chip" data-q="${esc(n)}">${esc(n)}</button>`).join('')}</div>`;
+}
+function dgFoot(){
+  const b = DG_BUILT ? new Date(DG_BUILT+'T00:00:00').toLocaleDateString('ar-EG',{day:'numeric',month:'long',year:'numeric'}) : '';
+  return `<div class="dg-foot">
+    <div>آخر تحديث للداتا: ${esc(b)} · ${DG_ROWS.length.toLocaleString('en-US')} صنف</div>
+    <div>بيانات الأدوية من Egyptian Drug Database (eg-drugs)</div>
+  </div>`;
+}
+
+function dgRenderSearch(root){
+  dgPaintSearch(root);
+  // إعادة الرسم بعد تحميل الخط عشان النص يطلع بنفس الوزن (تفاديًا لتباين الخط في أول فتح)
+  if(document.fonts && document.fonts.status !== 'loaded'){
+    document.fonts.ready.then(()=>{
+      const inp = root.querySelector('#dgSearch');
+      if(!inp || document.activeElement === inp) return;
+      if(dgState.view !== 'search') return;
+      dgPaintSearch(root);
+    });
+  }
+}
+function dgPaintSearch(root){
+  root.innerHTML = `
+    <div class="dg-screen-title">المساعد الدوائي</div>
+    <div class="card" style="padding:12px;">
+      <div class="searchbar" style="margin-bottom:0;">
+        <input type="search" id="dgSearch" placeholder="اكتب اسم الدواء بالعربي أو الإنجليزي..." autocomplete="off" value="${esc(dgState.q)}">
+      </div>
+      <div class="dg-hint">بحث بالاسم التجاري أو بالمادة الفعالة · بدون أسعار</div>
+      ${dgChips()}
+    </div>
+    <div id="dgResults"></div>
+    ${dgFoot()}
+  `;
+  const inp = root.querySelector('#dgSearch');
+  let t=null;
+  inp.addEventListener('input', ()=>{ dgState.q = inp.value; clearTimeout(t); t=setTimeout(()=>dgRenderResults(root), 80); });
+  root.querySelectorAll('.dg-chip').forEach(b=>{
+    b.onclick = ()=>{ dgState.q = b.dataset.q; inp.value = dgState.q; dgRenderResults(root); };
+  });
+  dgRenderResults(root);
+}
+
+function dgRenderResults(root){
+  const box = root.querySelector('#dgResults');
+  if(!box) return;
+  const q = (dgState.q||'').trim();
+  if(!q){ box.innerHTML = `<div class="empty-state">اكتب اسم دواء أو مادة فعالة لعرض النتايج والمثائل.</div>`; return; }
+  const res = dgFind(q);
+  if(!res.rows.length){ box.innerHTML = `<div class="empty-state">مفيش نتايج لـ «${esc(q)}» في الداتا.</div>`; return; }
+  const head = res.mode==='active'
+    ? `<div class="dg-count">أدوية فيها مادة فعالة: <b>${esc(q)}</b> — ${res.total} صنف</div>`
+    : `<div class="dg-count">${res.total>res.rows.length ? ('أول '+res.rows.length+' من '+res.total) : (res.total+' نتيجة')}</div>`;
+  const showCombo = (res.mode === 'active');
+  box.innerHTML = head + res.rows.map(i=>{
+    const r = dgRow(i);
+    return `<div class="item-card dg-res" data-i="${i}" role="button" tabindex="0">
+      <div class="top-row">
+        <div>
+          <div class="title">${esc(r.ar||r.en)}</div>
+          <div class="sub" dir="ltr">${esc(r.en)}</div>
+        </div>
+        ${(showCombo && dgIsCombo(r.active))? '<span class="badge grey">مركب</span>':''}
+      </div>
+      <div class="dg-act" dir="ltr">${esc(dgActiveLabel(r.active))}</div>
+    </div>`;
+  }).join('');
+  box.querySelectorAll('.dg-res').forEach(el=>{
+    const go = ()=> dgOpenDetail(root, Number(el.dataset.i));
+    el.onclick = go;
+    el.onkeydown = (e)=>{ if(e.key==='Enter'||e.key===' ') go(); };
+  });
+}
+
+function dgOpenDetail(root, i){
+  dgState.view='detail'; dgState.id=i;
+  const r = dgRow(i);
+  const idx = dgBuild();
+  const cur = DG_ROWS[i];
+  const curStr = (cur[5]||'').trim();
+  const sibsAll = (idx.eqMap.get(idx.eq[i])||[]).filter(x=>x!==i);
+  const sameStr = [], diffStr = [];
+  for(const x of sibsAll){
+    const st = (DG_ROWS[x][5]||'').trim();
+    if(!curStr || !st || st === curStr) sameStr.push(x); else diffStr.push(x);
+  }
+  // منع تكرار نفس الدواء بأحجام علب مختلفة (20 قرص / 30 قرص)
+  const seenPack = new Set([dgPackKey(cur[0]) + '#' + curStr]);
+  const uniq = [];
+  for(const x of sameStr.concat(diffStr)){
+    const k = dgPackKey(DG_ROWS[x][0]) + '#' + (DG_ROWS[x][5]||'').trim();
+    if(seenPack.has(k)) continue;
+    seenPack.add(k);
+    uniq.push(x);
+  }
+  const sibs = uniq;
+  root.innerHTML = `
+    <div class="dg-screen-title">المساعد الدوائي</div>
+    <button class="btn secondary small" id="dgBack" style="margin-bottom:10px;">→ رجوع للبحث</button>
+    <div class="card">
+      <p class="section-title" style="margin-bottom:4px;flex-wrap:wrap;gap:6px;">${esc(r.ar||r.en)} ${dgIsCombo(r.active)? '<span class="badge grey">مركب</span>':''}</p>
+      <div class="dg-en" dir="ltr">${esc(r.en)}</div>
+      <div class="dg-kv"><span>المادة الفعالة</span><b dir="ltr">${esc(dgActiveLabel(r.active))}</b></div>
+      <div class="dg-kv"><span>الشكل الدوائي</span><b>${esc(r.form||'غير محدد')}</b></div>
+      <div class="dg-kv"><span>الجرعة</span><b>${esc(r.strength||'غير محددة')}</b></div>
+      <div class="dg-kv"><span>الشركة</span><b>${esc(r.comp||'غير محددة')}</b></div>
+    </div>
+    <div class="card">
+      <p class="section-title" style="margin-bottom:8px;flex-wrap:wrap;gap:4px;">المثائل <span class="dg-sub">نفس المادة الفعالة + نفس الشكل · ${sibs.length} صنف</span></p>
+      ${ sibs.length
+          ? sibs.slice(0,40).map(x=>{ const s=dgRow(x);
+              const st=(DG_ROWS[x][5]||'').trim();
+              const diff = !!(curStr && st && st !== curStr);
+              return `<div class="dg-eq" data-i="${x}" role="button" tabindex="0">
+                <div class="title">${esc(s.ar||s.en)} ${diff? '<span class="dg-diff">تركيز مختلف</span>':''}</div>
+                <div class="sub" dir="ltr">${esc(s.en)}${s.comp? ' · '+esc(s.comp):''}${diff? ' · '+esc(st):''}</div>
+              </div>`; }).join('')
+            + (sibs.length>40? `<div class="dg-more">+${sibs.length-40} صنف تاني بنفس التركيبة</div>`:'')
+          : `<div class="empty-state">مفيش مثيل مطابق (نفس المادة الفعالة + نفس الشكل) في الداتا.</div>` }
+    </div>
+    ${dgFoot()}
+  `;
+  root.querySelector('#dgBack').onclick = ()=>{ dgState.view='search'; mountDrugsTab(root); };
+  root.querySelectorAll('.dg-eq').forEach(el=>{
+    const go = ()=> dgOpenDetail(root, Number(el.dataset.i));
+    el.onclick = go;
+    el.onkeydown = (e)=>{ if(e.key==='Enter'||e.key===' ') go(); };
+  });
+  window.scrollTo({top:0,behavior:'auto'});
+}
+
+function mountDrugsTab(root){
+  if(dgState.view==='detail' && dgState.id>=0) dgOpenDetail(root, dgState.id);
+  else dgRenderSearch(root);
+}
+
+(function(){
+  if(document.getElementById('dgStyle')) return;
+  const st=document.createElement('style'); st.id='dgStyle';
+  st.textContent = `
+  .dg-screen-title{font-size:16px;font-weight:800;color:var(--primary-dark);margin:0 2px 10px;}
+  .dg-hint{font-size:12px;color:var(--muted);margin-top:8px;}
+  .dg-chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px;}
+  .dg-chip{font-synthesis:none;background:var(--primary-light);color:var(--primary-dark);border:1px solid var(--border);
+    border-radius:20px;padding:5px 11px;font-family:'Cairo',sans-serif;font-size:12.5px;font-weight:600;cursor:pointer;}
+  .dg-count{font-size:12.5px;color:var(--muted);margin:2px 2px 8px;font-weight:600;}
+  .dg-res{cursor:pointer;}
+  .dg-res .title{font-size:14.5px;}
+  .dg-act{font-size:12px;color:var(--primary-dark);background:var(--surface);border:1px solid var(--border);
+    border-radius:8px;padding:4px 8px;margin-top:7px;line-height:1.45;word-break:break-word;}
+  .dg-en,.dg-act{text-align:left;unicode-bidi:isolate;}
+  .dg-res .sub,.dg-eq .sub{unicode-bidi:isolate;}
+  .dg-en{font-size:12.5px;color:var(--muted);margin-bottom:10px;word-break:break-word;}
+  .dg-kv{display:flex;justify-content:space-between;gap:10px;font-size:13px;padding:7px 0;border-bottom:1px dashed var(--border);}
+  .dg-kv:last-child{border-bottom:0;}
+  .dg-kv span{color:var(--muted);flex:none;font-size:12.5px;}
+  .dg-kv b{font-weight:700;text-align:left;word-break:break-word;}
+  .dg-sub{font-size:11px;font-weight:600;color:var(--muted);}
+  .dg-eq{background:var(--card-bg);border:1px solid var(--border);border-radius:10px;padding:9px 11px;margin-bottom:7px;cursor:pointer;}
+  .dg-eq .title{font-size:13.5px;font-weight:800;color:var(--primary-dark);}
+  .dg-eq .sub{font-size:11.5px;color:var(--muted);margin-top:2px;}
+  .dg-diff{font-size:10.5px;font-weight:700;color:var(--warning);background:var(--warning-light);
+    border-radius:20px;padding:2px 7px;margin-inline-start:6px;vertical-align:middle;}
+  .dg-more{font-size:12px;color:var(--muted);text-align:center;padding:6px;}
+  .dg-foot{font-size:11px;color:var(--muted);text-align:center;line-height:1.7;padding:14px 6px 4px;}
+  `;
+  document.head.appendChild(st);
+})();
+
+function dgApplyHash(){
+  const h = location.hash || '';
+  if(h.indexOf('#drug?')===0){
+    const m=/i=(\d+)/.exec(h);
+    if(m){ state.activeTab='drugs'; dgState.view='detail'; dgState.id=Number(m[1]); renderTabsNav(); renderActiveTab(); return true; }
+  }
+  if(h.indexOf('#drugs')===0){
+    const m=/q=([^&]*)/.exec(h);
+    state.activeTab='drugs'; dgState.view='search';
+    if(m){ try{ dgState.q=decodeURIComponent(m[1]); }catch(e){} }
+    renderTabsNav(); renderActiveTab(); return true;
+  }
+  return false;
+}
+
+/* INITIALIZE APP */
+async function initApp(){
+  initNightMode();
+  if(typeof PREVIEW_MODE !== 'undefined' && PREVIEW_MODE){ const b=document.getElementById('pvBanner'); if(b) b.style.display='block'; }
+  dgApplyHash();
+  renderTabsNav();
+  await pullCatalog();
+  try{
+    const [stock, reservations, monthly] = await Promise.all([
+      fetchStockIssues(), fetchReservations(), fetchMonthlyCustomers()
+    ]);
+    state.stock = stock;
+    state.reservations = reservations;
+    state.monthly = monthly;
+    renderActiveTab();
+  }catch(e){
+    renderActiveTab();
+  }
+  if(paReadingFromDevice){
+    paShowSyncProblem('مش قادر أوصل للسيرفر دلوقتي، بتشوف نسخة محفوظة على الجهاز. اضغط تحديث لما النت يرجع.');
+  }
+}
+
+/* Coming back to the tab pulls fresh data, so what was saved on another device shows up.
+   It skips while a write is in flight and keeps anything half-typed in the open form. */
+function paSnapshotInputs(){
+  const map = {};
+  document.querySelectorAll('#tabContent input, #tabContent textarea, #tabContent select').forEach((el)=>{
+    if(!el.id) return;
+    map[el.id] = el.type === 'checkbox' ? el.checked : el.value;
+  });
+  return map;
+}
+
+function paRestoreInputs(map){
+  Object.keys(map).forEach((id)=>{
+    const el = document.getElementById(id);
+    if(!el || !map[id]) return;
+    if(el.type === 'checkbox') el.checked = map[id];
+    else el.value = map[id];
+  });
+}
+
+async function paRefreshOnFocus(){
+  if(document.visibilityState !== 'visible') return;
+  if(paWritesInFlight > 0) return;
+  const typed = paSnapshotInputs();
+  try{
+    const [stock, reservations, monthly] = await Promise.all([
+      fetchStockIssues(), fetchReservations(), fetchMonthlyCustomers()
+    ]);
+    state.stock = stock; state.reservations = reservations; state.monthly = monthly;
+    renderActiveTab();
+    paRestoreInputs(typed);
+  }catch(e){}
+}
+document.addEventListener('visibilitychange', paRefreshOnFocus);
+
+initApp();
+</script>
+</body>
+</html>
