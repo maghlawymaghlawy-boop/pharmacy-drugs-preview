@@ -1934,18 +1934,42 @@ function dgNorm(s){
   s = s.replace(/[^a-z0-9\u0600-\u06FF]+/g,' ');
   return s.replace(/\s+/g,' ').trim();
 }
+const DG_ACT_SYN = {ca:'calcium', mg:'magnesium', zn:'zinc', fe:'iron', na:'sodium', k:'potassium',
+  vit:'vitamin', 'vit c':'vitamin c', 'vit d':'vitamin d', 'vit d3':'vitamin d3', 'vit b12':'vitamin b12',
+  acetaminophen:'paracetamol', ferrous:'iron', ferric:'iron'};
+const DG_ANION = new Set(['carbonate','bicarbonate','citrate','chloride','sulfate','sulphate','phosphate',
+  'gluconate','lactate','bromide','iodide','nitrate','acetate','fumarate','maleate','tartrate','succinate',
+  'mesylate','besylate','tosylate','orotate','pidolate','ascorbate','stearate','palmitate','propionate',
+  'valerate','dipropionate','xinafoate','oxide','hydroxide','bitartrate','hydrate','dihydrate','monohydrate',
+  'hemihydrate','anhydrous','hcl','hydrochloride','dihydrochloride']);
+const DG_METAL = new Set(['calcium','magnesium','zinc','iron','sodium','potassium','lithium','aluminium','aluminum']);
 function dgActPart(raw){
   let x = String(raw||'').replace(/\([^)]*\)/g,' ');
   x = dgNorm(x);
-  x = x.replace(/\b(hcl|hydrochloride|dihydrochloride)\b/g,' ');
-  x = x.replace(/\s+/g,' ').trim();
-  if(x === 'acetaminophen') x = 'paracetamol';
-  return x;
+  if(DG_ACT_SYN[x]) x = DG_ACT_SYN[x];
+  return x.replace(/\s+/g,' ').trim();
+}
+/* المادة الأساسية: نشيل الملح/الشكل الكيميائي (carbonate, sodium, hydrochloride...) */
+function dgBasePart(raw){
+  let x = dgActPart(raw);
+  if(!x) return '';
+  if(DG_ACT_SYN[x]) return DG_ACT_SYN[x];
+  let toks = x.split(' ').map(t => DG_ACT_SYN[t] || t);
+  const isMetal = t => DG_METAL.has(t), isAnion = t => DG_ANION.has(t);
+  if(toks.some(isMetal) && toks.every(t => isMetal(t) || isAnion(t))) return toks.find(isMetal);
+  const kept = toks.filter(t => !isAnion(t) && !isMetal(t));
+  return kept.length ? kept.join(' ') : toks.join(' ');
 }
 function dgActParts(active){
   if(!active) return [];
   const out = new Set();
   String(active).split(/[+,&]/).forEach(p=>{ const q = dgActPart(p); if(q) out.add(q); });
+  return Array.from(out).sort();
+}
+function dgBaseParts(active){
+  if(!active) return [];
+  const out = new Set();
+  String(active).split(/[+,&]/).forEach(p=>{ const q = dgBasePart(p); if(q) out.add(q); });
   return Array.from(out).sort();
 }
 function dgBrandToken(s){
@@ -1957,16 +1981,18 @@ function dgBrandToken(s){
 function dgBuild(){
   if(DG_IDX) return DG_IDX;
   const n = DG_ROWS.length;
-  const srch = new Array(n), name = new Array(n), eq = new Array(n);
+  const srch = new Array(n), name = new Array(n), eq = new Array(n), eqFull = new Array(n);
   const byActive = new Map();
   const bridge = new Map();
   for(let i=0;i<n;i++){
     const r = DG_ROWS[i];
     const en = dgNorm(r[0]), ar = dgNorm(r[1]), ar2 = dgNorm(r[2]), ac = dgNorm(r[3]);
     const parts = dgActParts(r[3]);
+    const bparts = dgBaseParts(r[3]);
     name[i] = [en, ar, ar2];
     srch[i] = (ar + ' ' + en + ' ' + ar2 + ' ' + ac).trim();
-    eq[i] = parts.join('+') + '#' + (r[4]||'');
+    eq[i] = bparts.join('+') + '#' + (r[4]||'');
+    eqFull[i] = parts.join('+') + '#' + (r[4]||'');
     for(const p of parts){
       if(!byActive.has(p)) byActive.set(p, []);
       byActive.get(p).push(i);
@@ -1991,7 +2017,7 @@ function dgBuild(){
     if(!arAct.has(ar)) arAct.set(ar, []);
     arAct.get(ar).push(en);
   }
-  DG_IDX = { srch, name, eq, byActive, eqMap, bridge: cleanBridge, arAct };
+  DG_IDX = { srch, name, eq, eqFull, byActive, eqMap, bridge: cleanBridge, arAct };
   return DG_IDX;
 }
 
@@ -2054,9 +2080,12 @@ function dgFind(q){
 function dgClean(s){
   return String(s||'').replace(/\s*\((?:n\/a|cancell?ed|illegal import)\)\s*/gi,' ').replace(/\s+/g,' ').trim();
 }
+const DG_FORM_SYN = {syr:'syrup', tab:'tablet', tabs:'tablet', cap:'capsule', caps:'capsule', susp:'suspension',
+  amp:'ampoule', amps:'ampoule', supp:'suppository', sach:'sachet', sachs:'sachet', fct:'tablet', fc:'tablet'};
 function dgPackKey(en){
-  let s = dgNorm(en).replace(/\b\d{2,}\b/g,' ').replace(/\s+/g,' ').trim();
-  return s;
+  let toks = dgNorm(en).split(' ').filter(t => t && !/^\d{2,}$/.test(t) && !/^\d+(ml|mg|gm|mcg|g|iu)$/.test(t) && !/^(ml|mg|gm|mcg|g|iu)$/.test(t));
+  toks = toks.map(t => DG_FORM_SYN[t] || t);
+  return Array.from(new Set(toks)).sort().join(' ');
 }
 function dgRow(i){
   const r = DG_ROWS[i];
@@ -2175,8 +2204,10 @@ function dgOpenDetail(root, i){
           ? sibs.slice(0,40).map(x=>{ const s=dgRow(x);
               const st=(DG_ROWS[x][5]||'').trim();
               const diff = !!(curStr && st && st !== curStr);
+              const salt = idx.eqFull[x] !== idx.eqFull[i];
               return `<div class="dg-eq" data-i="${x}" role="button" tabindex="0">
-                <div class="title" dir="ltr">${esc(s.en)} ${diff? '<span class="dg-diff">تركيز مختلف</span>':''}</div>
+                <div class="title" dir="ltr">${esc(s.en)}</div>
+                ${(diff||salt)? `<div class="dg-flags">${diff? '<span class="dg-diff">تركيز مختلف</span>':''}${salt? '<span class="dg-salt">راجع المواد الفعالة</span>':''}</div>`:''}
                 <div class="sub" dir="rtl">${esc(s.ar||'')}${s.comp? ' · '+esc(s.comp):''}${diff? ' · <span dir="ltr">'+esc(st)+'</span>':''}</div>
               </div>`; }).join('')
             + (sibs.length>40? `<div class="dg-more">+${sibs.length-40} صنف تاني بنفس التركيبة</div>`:'')
@@ -2226,6 +2257,10 @@ function mountDrugsTab(root){
   .dg-eq .sub{font-weight:500;}
   .dg-eq .sub{font-size:11.5px;color:var(--muted);margin-top:2px;}
   .dg-diff{font-size:10.5px;font-weight:700;color:var(--warning);background:var(--warning-light);
+    border-radius:20px;padding:2px 7px;margin-inline-start:6px;vertical-align:middle;}
+  .dg-flags{display:flex;gap:6px;flex-wrap:wrap;margin-top:5px;}
+  .dg-diff,.dg-salt{white-space:nowrap;margin-inline-start:0 !important;}
+  .dg-salt{font-size:10.5px;font-weight:700;color:var(--danger);background:var(--danger-light);
     border-radius:20px;padding:2px 7px;margin-inline-start:6px;vertical-align:middle;}
   .dg-more{font-size:12px;color:var(--muted);text-align:center;padding:6px;}
   .dg-foot{font-size:11px;color:var(--muted);text-align:center;line-height:1.7;padding:14px 6px 4px;}
