@@ -1892,7 +1892,23 @@ function renderMonthlyList(){
 
 
 /* ================= تبويب الأدوية (بحث بالاسم التجاري + المثائل) ================= */
-const DG_ROWS = (window.DRUGS_DATA && window.DRUGS_DATA.rows) ? window.DRUGS_DATA.rows : [];
+let DG_ROWS = (window.DRUGS_DATA && window.DRUGS_DATA.rows) ? window.DRUGS_DATA.rows : [];
+function dgRefreshRows(){
+  if(DG_ROWS && DG_ROWS.length) return true;
+  if(window.DRUGS_DATA && window.DRUGS_DATA.rows && window.DRUGS_DATA.rows.length){
+    DG_ROWS = window.DRUGS_DATA.rows; DG_IDX = null; return true;
+  }
+  // الداتا مش محملة — نحاول نحمّلها مرة واحدة
+  if(!window.__dgLoading){
+    window.__dgLoading = true;
+    const sc = document.createElement('script');
+    sc.src = 'drugs-data.js?v=' + Date.now();
+    sc.onload = ()=>{ window.__dgLoading = false; const box = document.querySelector('#dgResults'); if(box && dgState.q) dgRenderResults(document); };
+    sc.onerror = ()=>{ window.__dgLoading = false; };
+    document.body.appendChild(sc);
+  }
+  return false;
+}
 const DG_COMPANIES = (window.DRUGS_DATA && window.DRUGS_DATA.companies) || [];
 const DG_BUILT = (window.DRUGS_DATA && window.DRUGS_DATA.built) || '';
 const DG_AR_ACTIVE = {"paracetamol":"باراسيتامول","acetaminophen":"باراسيتامول","amoxicillin":"اموكسيسيلين","clavulanic acid":"كلافولانيك","diclofenac":"ديكلوفيناك","ibuprofen":"ايبوبروفين","metformin":"ميتفورمين","omeprazole":"اوميبرازول","esomeprazole":"ايزوميبرازول","cetirizine":"سيتيريزين","loratadine":"لوراتادين","azithromycin":"ازيثرومايسين","clarithromycin":"كلاريثرومايسين","ceftriaxone":"سيفترياكسون","ciprofloxacin":"سيبروفلوكساسين","metronidazole":"ميترونيدازول","salbutamol":"سالبوتامول","bisoprolol":"بيسوبرولول","rosuvastatin":"روسوفاستاتين","atorvastatin":"اتورفاستاتين","sitagliptin":"سيتاجليبتين","levothyroxine":"ليفوثيروكسين","pantoprazole":"بانتوبرازول","ranitidine":"رانيتيدين","amlodipine":"املوديبين","losartan":"لوسارتان","valsartan":"فالسارتان","sacubitril":"ساكوبيتريل","empagliflozin":"امباجليفلوزين","dapagliflozin":"داباجليفلوزين","apixaban":"ابيكسابان","rivaroxaban":"ريفاروكسابان","warfarin":"وارفارين","insulin glargine":"انسولين","prednisolone":"بريدنيزولون","dexamethasone":"ديكساميثازون","hydrocortisone":"هيدروكورتيزون","betamethasone":"بيتاميثازون","fluconazole":"فلوكونازول","acyclovir":"اسيكلوفير","amitriptyline":"اميتريبتيلين","sertraline":"سيرترالين","fluoxetine":"فلوكسيتين","pregabalin":"بريجابالين","gabapentin":"جابابنتين","carbamazepine":"كاربامازيبين","valproic acid":"فالبرويك","levetiracetam":"ليفيتيراسيتام","tramadol":"ترامادول","ketorolac":"كيتورولاك","lornoxicam":"لورنوكسيكام","aceclofenac":"اسيكلوفيناك","etoricoxib":"ايتوريكوكسيب","celecoxib":"سيليكوكسيب","nimesulide":"نيميسوليد","hyoscine":"هيوسين","domperidone":"دومبيريدون","metoclopramide":"ميتوكلوبراميد","ondansetron":"اوندانسيترون","lactulose":"لاكتيولوز","furosemide":"فوروسيميد","spironolactone":"سبيرونولاكتون","hydrochlorothiazide":"هيدروكلوروثيازيد","carvedilol":"كارفيديلول","atenolol":"اتينولول","nebivolol":"نيبيفولول","methyldopa":"ميثيلدوبا","clopidogrel":"كلوبيدوجريل","aspirin":"اسبرين","heparin":"هيبارين","enoxaparin":"اينوكسابارين","levofloxacin":"ليفوفلوكساسين","moxifloxacin":"موكسيفلوكساسين","doxycycline":"دوكسيسيكلين","tetracycline":"تتراسيكلين","cefixime":"سيفيكسيم","cefuroxime":"سيفيوروكسيم","cephalexin":"سيفاليكسين","ampicillin":"امبيسيلين","vancomycin":"فانكومايسين","gentamicin":"جنتاميسين","tobramycin":"توبراميسين","nitrofurantoin":"نيتروفورانتوين","albendazole":"البندازول","mebendazole":"ميبندازول","ivermectin":"ايفرمكتين","hydroxychloroquine":"هيدروكسيكلوروكوين","methotrexate":"ميثوتريكسات","allopurinol":"الوبيورينول","febuxostat":"فيبوكسوستات","colchicine":"كولشيسين","tamsulosin":"تامسولوسين","sildenafil":"سيلدينافيل","tadalafil":"تادالافيل","finasteride":"فيناستيريد","vitamin c":"فيتامين سي","ascorbic acid":"فيتامين سي","vitamin d3":"فيتامين د","cholecalciferol":"فيتامين د","folic acid":"فوليك","ferrous fumarate":"حديد","iron":"حديد","zinc":"زنك","calcium":"كالسيوم","calamine":"كالامين","diosmin":"ديوسمين","hesperidin":"هيسبيريدين","rutin":"روتين","lactoferrin":"لاكتوفيرين","citicoline":"سيتيكولين","piracetam":"بيراسيتام","trimetazidine":"تريميتازيدين","ivabradine":"ايفابرادين","palmitoylethanolamide":"بالميتويليثانولامايد","glucosamine":"جلوكوزامين","chondroitin":"كوندرويتين","collagen":"كولاجين","biotin":"بيوتين","multivitamins":"مالتي فيتامين","hyaluronic acid":"هيالورونيك","tretinoin":"تريتينوين","clotrimazole":"كلوتريمازول","miconazole":"ميكونازول","permethrin":"بيرميثرين","beclomethasone":"بيكلوميثازون","budesonide":"بوديسونيد","salmeterol":"سالميتيرول","fluticasone":"فلويتيكازون","montelukast":"مونتيلوكاست","theophylline":"ثيوفيلين","levocetirizine":"ليفوسيتيريزين","fexofenadine":"فيكسوفينادين","bilastine":"بيلاستين","rupatadine":"روباتادين","desloratadine":"ديسلوراتادين","mometasone":"موميتازون"};
@@ -2208,7 +2224,13 @@ function dgRenderResults(root){
   if(!box) return;
   const q = (dgState.q||'').trim();
   if(!q){ box.innerHTML = ''; return; }
-  const res = dgFind(q);
+  if(!dgRefreshRows()){
+    box.innerHTML = `<div class="empty-state">الداتا لسه بتتحمل… استنى ثانية وجرب تاني.</div>`;
+    return;
+  }
+  let res;
+  try { res = dgFind(q); }
+  catch(err){ box.innerHTML = `<div class="empty-state">حصل خطأ في البحث. جرب تاني.</div>`; return; }
   if(!res.rows.length){ box.innerHTML = `<div class="empty-state">مفيش نتايج لـ «${esc(q)}» في الداتا.</div>`; return; }
   const head = res.mode==='active'
     ? `<div class="dg-count">أدوية فيها مادة فعالة: <b>${esc(q)}</b> — ${res.total} صنف</div>`
