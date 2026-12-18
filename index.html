@@ -397,6 +397,7 @@
 
 <script src="drugs-data.js"></script>
 <script src="drugs-indications.js"></script>
+<script src="drugs-desc.js"></script>
 <script>
 /* ================= SUPABASE & LOCAL SYNC CONFIG ================= */
 const PREVIEW_MODE = true;
@@ -1979,6 +1980,21 @@ function dgBrandToken(s){
   return '';
 }
 
+const DG_FORM_GROUP = {
+  'أقراص':'solid_oral', 'كبسولات':'solid_oral', 'فوار':'solid_oral',
+  'شراب':'liquid_oral', 'معلق':'liquid_oral',
+  'أكياس':'powder_oral', 'بودرة':'powder_oral',
+  'أمبولات':'injection', 'فيال':'injection',
+  'كريم':'topical', 'مرهم':'topical', 'جل':'topical', 'لوشن':'topical',
+  'نقط':'drops',
+  'بخاخ':'spray', 'بخاخ استنشاق':'spray',
+  'شامبو':'wash', 'صابون':'wash',
+  'محلول':'solution', 'لبوس':'suppository', 'لاصق':'patch'
+};
+function dgFormGroup(f){
+  const k = String(f||'').trim();
+  return DG_FORM_GROUP[k] || (k ? 'other:'+k : 'unknown');
+}
 function dgBuild(){
   if(DG_IDX) return DG_IDX;
   const n = DG_ROWS.length;
@@ -1992,7 +2008,7 @@ function dgBuild(){
     const bparts = dgBaseParts(r[3]);
     name[i] = [en, ar, ar2];
     srch[i] = (ar + ' ' + en + ' ' + ar2 + ' ' + ac).trim();
-    eq[i] = bparts.join('+') + '#' + (r[4]||'');
+    eq[i] = bparts.join('+') + '#' + dgFormGroup(r[4]);
     eqFull[i] = parts.join('+') + '#' + (r[4]||'');
     for(const p of parts){
       if(!byActive.has(p)) byActive.set(p, []);
@@ -2143,25 +2159,34 @@ function dgIndFor(active){
   if(!hit.length) return null;
   return hit.slice(0,3).map(k=>({k:k, v:map[k]}));
 }
-function dgUseBlock(r){
+function dgUseBlock(r, i){
   const inds = dgIndFor(r.active);
-  if(!inds){
-    return `<div class="dg-use dg-use-none">بيستخدم في إيه: الملخص مش متوفر</div>`;
-  }
-  const parts = dgBaseParts(r.active).filter(Boolean);
-  const partial = inds.length < parts.length;
-  const multi = inds.length > 1;
-  const lines = inds.map(o=>`
+  const foot = `<div class="dg-use-foot"><span class="dg-src">ملخص آلي — راجع النشرة</span></div>`;
+  if(inds){
+    const parts = dgBaseParts(r.active).filter(Boolean);
+    const partial = inds.length < parts.length;
+    const multi = inds.length > 1;
+    const lines = inds.map(o=>`
       ${multi?`<div class="dg-use-k" dir="ltr">${esc(o.k)}</div>`:''}
       <div class="dg-use-txt" dir="ltr" data-en="${esc(o.v[0])}" data-ar="${esc(o.v[1])}">${esc(o.v[0])}</div>`).join('');
-  return `<div class="dg-use">
+    return `<div class="dg-use">
     <div class="dg-use-h">بيستخدم في إيه${partial?' <span class="dg-use-part">(المواد المغطاة)</span>':''}</div>
     <div class="dg-use-body">${lines}</div>
     <div class="dg-use-foot">
       <button class="dg-tr" type="button">ترجم للعربي</button>
-      <span class="dg-src">المصدر: openFDA · ملخص آلي — راجع النشرة</span>
+      <span class="dg-src">ملخص آلي — راجع النشرة</span>
     </div>
   </div>`;
+  }
+  const d = (i!==undefined && window.DRUG_DESC) ? window.DRUG_DESC[i] : null;
+  if(d){
+    return `<div class="dg-use">
+    <div class="dg-use-h">بيستخدم في إيه</div>
+    <div class="dg-use-body"><div class="dg-use-txt" dir="rtl">${esc(d)}</div></div>
+    ${foot}
+  </div>`;
+  }
+  return `<div class="dg-use dg-use-none">بيستخدم في إيه: الملخص مش متوفر</div>`;
 }
 function dgWireUseToggles(box){
   box.querySelectorAll('.dg-tr').forEach(btn=>{
@@ -2200,7 +2225,7 @@ function dgRenderResults(root){
         ${(showCombo && dgIsCombo(r.active))? '<span class="badge grey">مركب</span>':''}
       </div>
       <div class="dg-act" dir="ltr">${esc(dgActiveLabel(r.active))}</div>
-      ${dgUseBlock(r)}
+      ${dgUseBlock(r, i)}
     </div>`;
   }).join('');
   dgWireUseToggles(box);
@@ -2244,6 +2269,7 @@ function dgOpenDetail(root, i){
       <div class="dg-kv"><span>الجرعة</span><b>${esc(r.strength||'غير محددة')}</b></div>
       <div class="dg-kv"><span>الشركة</span><b>${esc(r.comp||'غير محددة')}</b></div>
     </div>
+    <div class="card">${dgUseBlock(r, i)}</div>
     <div class="card">
       <p class="section-title" style="margin-bottom:8px;flex-wrap:wrap;gap:4px;">المثائل <span class="dg-sub">نفس المادة الفعالة + نفس الشكل · ${sibs.length} صنف</span></p>
       ${ sibs.length
