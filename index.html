@@ -2067,10 +2067,6 @@ function dgActiveLabel(a){
   if(!a) return 'غير محددة';
   return a.replace(/\(acetaminophen\)/gi,'').replace(/\s*\+\s*/g,' + ');
 }
-function dgChips(){
-  const names = ['بنادول','كونجستال','كتافلام','أوجمنتين','فولتارين','زيرتك','باراسيتامول','ديكلوفيناك'];
-  return `<div class="dg-chips">${names.map(n=>`<button class="dg-chip" data-q="${esc(n)}">${esc(n)}</button>`).join('')}</div>`;
-}
 function dgFoot(){
   const b = DG_BUILT ? new Date(DG_BUILT+'T00:00:00').toLocaleDateString('ar-EG',{day:'numeric',month:'long',year:'numeric'}) : '';
   return `<div class="dg-foot">
@@ -2098,8 +2094,7 @@ function dgPaintSearch(root){
       <div class="searchbar" style="margin-bottom:0;">
         <input type="search" id="dgSearch" placeholder="اكتب اسم الدواء بالعربي أو الإنجليزي..." autocomplete="off" value="${esc(dgState.q)}">
       </div>
-      <div class="dg-hint">بحث بالاسم التجاري أو بالمادة الفعالة · بدون أسعار</div>
-      ${dgChips()}
+      <div class="dg-hint">ابحث باسم الدوا أو مادة فعالة لعرض النتائج والمثائل</div>
     </div>
     <div id="dgResults"></div>
     ${dgFoot()}
@@ -2107,9 +2102,6 @@ function dgPaintSearch(root){
   const inp = root.querySelector('#dgSearch');
   let t=null;
   inp.addEventListener('input', ()=>{ dgState.q = inp.value; clearTimeout(t); t=setTimeout(()=>dgRenderResults(root), 80); });
-  root.querySelectorAll('.dg-chip').forEach(b=>{
-    b.onclick = ()=>{ dgState.q = b.dataset.q; inp.value = dgState.q; dgRenderResults(root); };
-  });
   dgRenderResults(root);
 }
 
@@ -2117,7 +2109,7 @@ function dgRenderResults(root){
   const box = root.querySelector('#dgResults');
   if(!box) return;
   const q = (dgState.q||'').trim();
-  if(!q){ box.innerHTML = `<div class="empty-state">اكتب اسم دواء أو مادة فعالة لعرض النتايج والمثائل.</div>`; return; }
+  if(!q){ box.innerHTML = ''; return; }
   const res = dgFind(q);
   if(!res.rows.length){ box.innerHTML = `<div class="empty-state">مفيش نتايج لـ «${esc(q)}» في الداتا.</div>`; return; }
   const head = res.mode==='active'
