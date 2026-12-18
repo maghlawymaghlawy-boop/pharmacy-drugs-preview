@@ -2225,13 +2225,34 @@ function dgDescFor(i){
   if(!idx || !idx.descByKey) return null;
   return idx.descByKey.get(dgFuzzyKey(i)) || idx.descByKey.get(dgDescKey(i)) || (idx.descByBrand && idx.descByBrand.get(dgDescBrandKey(i))) || null;
 }
+const DG_AR_MODE = Object.create(null);
+function dgUseKeyOf(r){ return String((r&&r.active)||'') + '|' + dgFormGroup(r&&r[4]); }
+function dgApplyArMode(scope){
+  if(!scope) return;
+  const blocks = (scope.classList && scope.classList.contains('dg-use'))
+    ? [scope]
+    : Array.from(scope.querySelectorAll('.dg-use'));
+  for(const wrap of blocks){
+    const btn = wrap.querySelector('.dg-tr');
+    if(!btn) continue;
+    const key = wrap.dataset.arkey || '';
+    const mode = (key && DG_AR_MODE[key]) || btn.dataset.mode || 'en';
+    const showAr = mode === 'ar';
+    wrap.querySelectorAll('.dg-use-txt').forEach(txt=>{
+      txt.textContent = showAr ? txt.dataset.ar : txt.dataset.en;
+      txt.dir = showAr ? 'rtl' : 'ltr';
+    });
+    btn.dataset.mode = showAr ? 'ar' : 'en';
+    btn.textContent = showAr ? 'اقرأ بالإنجليزي' : 'ترجم للعربي';
+  }
+}
 function dgUseBlock(r, i){
   const inds = dgIndFor(r.active, dgEffForm(r));
   const desc = (i!==undefined) ? dgDescFor(i) : null;
   if(!inds && !desc){
     return `<div class="dg-use dg-use-none">بيستخدم في إيه: الملخص مش متوفر</div>`;
   }
-  let html = `<div class="dg-use"><div class="dg-use-h">بيستخدم في إيه</div>`;
+  let html = `<div class="dg-use" data-arkey="${esc(dgUseKeyOf(r))}"><div class="dg-use-h">بيستخدم في إيه</div>`;
   if(inds){
     const parts = dgBaseParts(r.active).filter(Boolean);
     const partial = inds.length < parts.length;
@@ -2249,19 +2270,20 @@ function dgUseBlock(r, i){
   return html;
 }
 function dgWireUseToggles(box){
+  if(!box) return;
   box.querySelectorAll('.dg-tr').forEach(btn=>{
     btn.onclick = (ev)=>{
       ev.stopPropagation();
+      ev.preventDefault();
       const wrap = btn.closest('.dg-use');
+      if(!wrap) return;
       const showAr = btn.dataset.mode !== 'ar';
-      wrap.querySelectorAll('.dg-use-txt').forEach(txt=>{
-        txt.textContent = showAr ? txt.dataset.ar : txt.dataset.en;
-        txt.dir = showAr ? 'rtl' : 'ltr';
-      });
-      btn.dataset.mode = showAr ? 'ar' : 'en';
-      btn.textContent = showAr ? 'اقرأ بالإنجليزي' : 'ترجم للعربي';
+      const key = wrap.dataset.arkey || '';
+      if(key) DG_AR_MODE[key] = showAr ? 'ar' : 'en';
+      dgApplyArMode(wrap);
     };
   });
+  dgApplyArMode(box);
 }
 function dgRenderResults(root){
   const box = root.querySelector('#dgResults');
@@ -2377,6 +2399,7 @@ function dgOpenDetail(root, i){
     </div>
     ${dgFoot()}
   `;
+  dgWireUseToggles(root);
   root.querySelector('#dgBack').onclick = ()=>{ dgState.view='search'; mountDrugsTab(root); };
   root.querySelectorAll('.dg-eq').forEach(el=>{
     const go = ()=> dgOpenDetail(root, Number(el.dataset.i));
