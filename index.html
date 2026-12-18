@@ -386,7 +386,6 @@
     </div>
     <button class="night-mode-btn" id="nightModeToggle" title="تبديل الوضع الليلي">🌙 <span id="nightModeText">ليلي</span></button>
   </header>
-  <div id="pvBanner" style="display:none;background:#FBF1E1;color:#B9791E;font-size:11.5px;font-weight:700;text-align:center;padding:6px 10px;">نسخة معاينة للتجربة — مش متصلة بداتا الموقع الحقيقية</div>
   <div class="acc">
     <aside class="rail" id="tabsNav"></aside>
     <main id="tabContent"></main>
@@ -395,13 +394,9 @@
 </div>
 <div id="toast"></div>
 
-<script src="drugs-data.js?v=1797634200"></script>
-<script src="drugs-indications.js?v=1797634200"></script>
-<script src="drugs-desc.js?v=1797634200"></script>
 <script>
 /* ================= SUPABASE & LOCAL SYNC CONFIG ================= */
-const PREVIEW_MODE = true;
-const SUPABASE_URL = 'https://preview-offline.invalid/rest/v1/';  /* معاينة: مفيش اتصال بأي داتا حقيقية */
+const SUPABASE_URL = 'https://bgcttovuwvmrjfufqinv.supabase.co/rest/v1/';
 const SUPABASE_KEY = 'sb_publishable_yy0_ZA7bnwENS6BHO6oaIQ_CMVriKnb';
 
 function sbHeaders(prefer){
@@ -715,7 +710,7 @@ async function fetchMonthlyCustomers(){
 
 let state = {
   stock: [], reservations: [], monthly: [],
-  activeTab: (typeof PREVIEW_MODE !== 'undefined' && PREVIEW_MODE && !location.hash) ? 'drugs' : 'stock', monthlySub: 'new', resSub: 'new', stockSub: 'new',
+  activeTab: 'stock', monthlySub: 'new', resSub: 'new', stockSub: 'new',
   search: { stock:'', reservations:'', archive:'', monthly:'' },
   filters: { stockType:'all', stockUnit:'all', resStatus:'all', monthlyType:'all' }
 };
@@ -760,12 +755,12 @@ function openEditModal(title, htmlContent, onSave){
 }
 
 const TAB_DEFS = [
-  {id:'drugs', label:'المساعد الدوائي'},
   {id:'stock', label:'مشاكل أرصدة الأصناف'},
   {id:'reservations', label:'حجوزات العملاء النشطة'},
   {id:'monthly', label:'عميل شهري'},
   {id:'database', label:'قاعدة البيانات والأصناف'},
-  {id:'contracts', label:'مساعد التعاقدات'}
+  {id:'contracts', label:'مساعد التعاقدات'},
+  {id:'drugs', label:'المساعد الدوائي'}
 ];
 
 const TAB_ICONS = {
@@ -1898,19 +1893,34 @@ function dgRefreshRows(){
   if(window.DRUGS_DATA && window.DRUGS_DATA.rows && window.DRUGS_DATA.rows.length){
     DG_ROWS = window.DRUGS_DATA.rows; DG_IDX = null; return true;
   }
-  // الداتا مش محملة — نحاول نحمّلها مرة واحدة
+  // الداتا مش محملة — نحمّلها مرة واحدة عند أول فتح للتبويب
   if(!window.__dgLoading){
     window.__dgLoading = true;
-    const sc = document.createElement('script');
-    sc.src = 'drugs-data.js?v=' + Date.now();
-    sc.onload = ()=>{ window.__dgLoading = false; const box = document.querySelector('#dgResults'); if(box && dgState.q) dgRenderResults(document); dgLoadExtra(); };
-    sc.onerror = ()=>{ window.__dgLoading = false; };
-    document.body.appendChild(sc);
+    const V = '1797634200';
+    const files = ['drugs-data.js?v='+V, 'drugs-indications.js?v='+V, 'drugs-desc.js?v='+V];
+    const next = (k)=>{
+      if(k >= files.length){
+        window.__dgLoading = false;
+        DG_ROWS = (window.DRUGS_DATA && window.DRUGS_DATA.rows) ? window.DRUGS_DATA.rows : DG_ROWS;
+        DG_IDX = null; DG_BORROW = null; DG_NDSET = null;
+        const box = document.querySelector('#dgResults');
+        if(box && dgState.q) dgRenderResults(document);
+        const f = document.querySelector('.dg-foot'); if(f) f.outerHTML = dgFoot();
+        dgLoadExtra();
+        return;
+      }
+      const sc = document.createElement('script');
+      sc.src = files[k];
+      sc.onload = ()=> next(k+1);
+      sc.onerror = ()=>{ window.__dgLoading = false; };
+      document.body.appendChild(sc);
+    };
+    next(0);
   }
   return false;
 }
-const DG_COMPANIES = (window.DRUGS_DATA && window.DRUGS_DATA.companies) || [];
-const DG_BUILT = (window.DRUGS_DATA && window.DRUGS_DATA.built) || '';
+function dgCompanies(){ return (window.DRUGS_DATA && window.DRUGS_DATA.companies) || []; }
+function dgBuilt(){ return (window.DRUGS_DATA && window.DRUGS_DATA.built) || ''; }
 const DG_AR_ACTIVE = {"paracetamol":"باراسيتامول","acetaminophen":"باراسيتامول","amoxicillin":"اموكسيسيلين","clavulanic acid":"كلافولانيك","diclofenac":"ديكلوفيناك","ibuprofen":"ايبوبروفين","metformin":"ميتفورمين","omeprazole":"اوميبرازول","esomeprazole":"ايزوميبرازول","cetirizine":"سيتيريزين","loratadine":"لوراتادين","azithromycin":"ازيثرومايسين","clarithromycin":"كلاريثرومايسين","ceftriaxone":"سيفترياكسون","ciprofloxacin":"سيبروفلوكساسين","metronidazole":"ميترونيدازول","salbutamol":"سالبوتامول","bisoprolol":"بيسوبرولول","rosuvastatin":"روسوفاستاتين","atorvastatin":"اتورفاستاتين","sitagliptin":"سيتاجليبتين","levothyroxine":"ليفوثيروكسين","pantoprazole":"بانتوبرازول","ranitidine":"رانيتيدين","amlodipine":"املوديبين","losartan":"لوسارتان","valsartan":"فالسارتان","sacubitril":"ساكوبيتريل","empagliflozin":"امباجليفلوزين","dapagliflozin":"داباجليفلوزين","apixaban":"ابيكسابان","rivaroxaban":"ريفاروكسابان","warfarin":"وارفارين","insulin glargine":"انسولين","prednisolone":"بريدنيزولون","dexamethasone":"ديكساميثازون","hydrocortisone":"هيدروكورتيزون","betamethasone":"بيتاميثازون","fluconazole":"فلوكونازول","acyclovir":"اسيكلوفير","amitriptyline":"اميتريبتيلين","sertraline":"سيرترالين","fluoxetine":"فلوكسيتين","pregabalin":"بريجابالين","gabapentin":"جابابنتين","carbamazepine":"كاربامازيبين","valproic acid":"فالبرويك","levetiracetam":"ليفيتيراسيتام","tramadol":"ترامادول","ketorolac":"كيتورولاك","lornoxicam":"لورنوكسيكام","aceclofenac":"اسيكلوفيناك","etoricoxib":"ايتوريكوكسيب","celecoxib":"سيليكوكسيب","nimesulide":"نيميسوليد","hyoscine":"هيوسين","domperidone":"دومبيريدون","metoclopramide":"ميتوكلوبراميد","ondansetron":"اوندانسيترون","lactulose":"لاكتيولوز","furosemide":"فوروسيميد","spironolactone":"سبيرونولاكتون","hydrochlorothiazide":"هيدروكلوروثيازيد","carvedilol":"كارفيديلول","atenolol":"اتينولول","nebivolol":"نيبيفولول","methyldopa":"ميثيلدوبا","clopidogrel":"كلوبيدوجريل","aspirin":"اسبرين","heparin":"هيبارين","enoxaparin":"اينوكسابارين","levofloxacin":"ليفوفلوكساسين","moxifloxacin":"موكسيفلوكساسين","doxycycline":"دوكسيسيكلين","tetracycline":"تتراسيكلين","cefixime":"سيفيكسيم","cefuroxime":"سيفيوروكسيم","cephalexin":"سيفاليكسين","ampicillin":"امبيسيلين","vancomycin":"فانكومايسين","gentamicin":"جنتاميسين","tobramycin":"توبراميسين","nitrofurantoin":"نيتروفورانتوين","albendazole":"البندازول","mebendazole":"ميبندازول","ivermectin":"ايفرمكتين","hydroxychloroquine":"هيدروكسيكلوروكوين","methotrexate":"ميثوتريكسات","allopurinol":"الوبيورينول","febuxostat":"فيبوكسوستات","colchicine":"كولشيسين","tamsulosin":"تامسولوسين","sildenafil":"سيلدينافيل","tadalafil":"تادالافيل","finasteride":"فيناستيريد","vitamin c":"فيتامين سي","ascorbic acid":"فيتامين سي","vitamin d3":"فيتامين د","cholecalciferol":"فيتامين د","folic acid":"فوليك","ferrous fumarate":"حديد","iron":"حديد","zinc":"زنك","calcium":"كالسيوم","calamine":"كالامين","diosmin":"ديوسمين","hesperidin":"هيسبيريدين","rutin":"روتين","lactoferrin":"لاكتوفيرين","citicoline":"سيتيكولين","piracetam":"بيراسيتام","trimetazidine":"تريميتازيدين","ivabradine":"ايفابرادين","palmitoylethanolamide":"بالميتويليثانولامايد","glucosamine":"جلوكوزامين","chondroitin":"كوندرويتين","collagen":"كولاجين","biotin":"بيوتين","multivitamins":"مالتي فيتامين","hyaluronic acid":"هيالورونيك","tretinoin":"تريتينوين","clotrimazole":"كلوتريمازول","miconazole":"ميكونازول","permethrin":"بيرميثرين","beclomethasone":"بيكلوميثازون","budesonide":"بوديسونيد","salmeterol":"سالميتيرول","fluticasone":"فلويتيكازون","montelukast":"مونتيلوكاست","theophylline":"ثيوفيلين","levocetirizine":"ليفوسيتيريزين","fexofenadine":"فيكسوفينادين","bilastine":"بيلاستين","rupatadine":"روباتادين","desloratadine":"ديسلوراتادين","mometasone":"موميتازون"};
 const DG_ALIAS = {
   'يوتيروكس':['إوثيروكس','يوثيروكس','euthyrox'],
@@ -2128,7 +2138,7 @@ function dgPackKey(en){
 }
 function dgRow(i){
   const r = DG_ROWS[i];
-  return { en:dgClean(r[0]), ar:dgClean(r[1]||r[2]), active:r[3], form:r[4], strength:r[5], comp:(r[6]>=0 ? DG_COMPANIES[r[6]] : '') };
+  return { en:dgClean(r[0]), ar:dgClean(r[1]||r[2]), active:r[3], form:r[4], strength:r[5], comp:(r[6]>=0 ? dgCompanies()[r[6]] : '') };
 }
 function dgIsCombo(a){ return !!a && a.indexOf('+') > -1; }
 function dgActiveLabel(a){
@@ -2136,7 +2146,7 @@ function dgActiveLabel(a){
   return a.replace(/\(acetaminophen\)/gi,'').replace(/\s*\+\s*/g,' + ');
 }
 function dgFoot(){
-  const b = DG_BUILT ? new Date(DG_BUILT+'T00:00:00').toLocaleDateString('ar-EG',{day:'numeric',month:'long',year:'numeric'}) : '';
+  const b = dgBuilt() ? new Date(dgBuilt()+'T00:00:00').toLocaleDateString('ar-EG',{day:'numeric',month:'long',year:'numeric'}) : '';
   return `<div class="dg-foot">
     <div>آخر تحديث للداتا: ${esc(b)} · ${DG_ROWS.length.toLocaleString('en-US')} صنف</div>
     <div>بيانات الأدوية من Egyptian Drug Database (eg-drugs) وداتا الصيدلية</div>
@@ -2605,7 +2615,6 @@ function dgApplyHash(){
 /* INITIALIZE APP */
 async function initApp(){
   initNightMode();
-  if(typeof PREVIEW_MODE !== 'undefined' && PREVIEW_MODE){ const b=document.getElementById('pvBanner'); if(b) b.style.display='block'; if(!location.hash) state.activeTab='drugs'; }
   dgApplyHash();
   renderTabsNav();
   await pullCatalog();
@@ -2620,7 +2629,7 @@ async function initApp(){
   }catch(e){
     renderActiveTab();
   }
-  if(paReadingFromDevice && !(typeof PREVIEW_MODE !== 'undefined' && PREVIEW_MODE)){
+  if(paReadingFromDevice){
     paShowSyncProblem('مش قادر أوصل للسيرفر دلوقتي، بتشوف نسخة محفوظة على الجهاز. اضغط تحديث لما النت يرجع.');
   }
 }
