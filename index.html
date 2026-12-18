@@ -2226,7 +2226,10 @@ function dgDescFor(i){
   return idx.descByKey.get(dgFuzzyKey(i)) || idx.descByKey.get(dgDescKey(i)) || (idx.descByBrand && idx.descByBrand.get(dgDescBrandKey(i))) || null;
 }
 const DG_AR_MODE = Object.create(null);
-function dgUseKeyOf(r){ return String((r&&r.active)||'') + '|' + dgFormGroup(r&&r[4]); }
+function dgUseKeyOf(r, i){
+  try{ if(i!==undefined && i!==null && DG_ROWS[i]) return dgFuzzyKey(i); }catch(e){}
+  return String((r&&r.active)||'') + '|' + dgFormGroup(dgEffForm(r)) + '|' + String((r&&r.strength)||'');
+}
 function dgApplyArMode(scope){
   if(!scope) return;
   const blocks = (scope.classList && scope.classList.contains('dg-use'))
@@ -2252,7 +2255,7 @@ function dgUseBlock(r, i){
   if(!inds && !desc){
     return `<div class="dg-use dg-use-none">بيستخدم في إيه: الملخص مش متوفر</div>`;
   }
-  let html = `<div class="dg-use" data-arkey="${esc(dgUseKeyOf(r))}"><div class="dg-use-h">بيستخدم في إيه</div>`;
+  let html = `<div class="dg-use" data-arkey="${esc(dgUseKeyOf(r, i))}"><div class="dg-use-h">بيستخدم في إيه</div>`;
   if(inds){
     const parts = dgBaseParts(r.active).filter(Boolean);
     const partial = inds.length < parts.length;
