@@ -1889,9 +1889,14 @@ function renderMonthlyList(){
 /* ================= تبويب الأدوية (بحث بالاسم التجاري + المثائل) ================= */
 let DG_ROWS = (window.DRUGS_DATA && window.DRUGS_DATA.rows) ? window.DRUGS_DATA.rows : [];
 function dgRefreshRows(){
-  if(DG_ROWS && DG_ROWS.length) return true;
-  if(window.DRUGS_DATA && window.DRUGS_DATA.rows && window.DRUGS_DATA.rows.length){
-    DG_ROWS = window.DRUGS_DATA.rows; DG_IDX = null; return true;
+  const base = (window.DRUGS_DATA && window.DRUGS_DATA.rows) || null;
+  if(base && base.length){
+    if(!window.__dgMerged){
+      window.__dgMerged = true;
+      DG_ROWS = base.concat(window.DRUGS_EXTRA || []);
+      DG_IDX = null; DG_BORROW = null; DG_NDSET = null;
+    }
+    return true;
   }
   // الداتا مش محملة — نحمّلها مرة واحدة عند أول فتح للتبويب
   if(!window.__dgLoading){
@@ -2115,15 +2120,23 @@ function dgFind(q){
       if(!hit){ ok=false; break; }
     }
     if(!ok) continue;
-    let score = 3;
     const en = idx.name[i][0], ar = idx.name[i][1];
+    const nameAll = en + ' ' + ar;
+    const nameWords = nameAll.split(' ').filter(Boolean);
+    const actWords = String(idx.srch[i]||'').split(' ').filter(Boolean);
+    let score = -1;
     if(en === qn || ar === qn) score = 0;
     else if(en.startsWith(qn) || ar.startsWith(qn)) score = 1;
-    else if((' '+en).indexOf(' '+qn) > -1 || (' '+ar).indexOf(' '+qn) > -1) score = 2;
+    else if((' '+nameAll+' ').indexOf(' '+qn+' ') > -1) score = 2;
+    else if(toks.every(t=> nameWords.some(w=>w.startsWith(t)))) score = 3;
+    else if(toks.every(t=> actWords.some(w=>w.startsWith(t)))) score = 4;
+    if(score < 0) continue;   // مفيش تطابق في وسط الكلمة
     scored.push([score, en.length, i]);
   }
   scored.sort((a,b)=> a[0]-b[0] || a[1]-b[1]);
-  return {rows: scored.slice(0,80).map(x=>x[2]), mode:'text', total: scored.length, label:q};
+  const byName = scored.filter(x=>x[0]<=3);
+  const use = byName.length ? byName : scored;
+  return {rows: use.slice(0,80).map(x=>x[2]), mode:'text', total: use.length, label:q};
 }
 
 function dgClean(s){
@@ -2359,6 +2372,7 @@ function dgUseBlock(r, i){
     }
   }
   if(!inds && !desc){
+    if(!window.DRUG_DESC_EXTRA) return `<div class="dg-use dg-use-none">بيستخدم في إيه: بيتحمّل…</div>`;
     return `<div class="dg-use dg-use-none">بيستخدم في إيه: الملخص مش متوفر</div>`;
   }
   let html = `<div class="dg-use" data-arkey="${esc(dgUseKeyOf(r, i))}"><div class="dg-use-h">بيستخدم في إيه</div>`;
@@ -2394,7 +2408,9 @@ function dgWireUseToggles(box){
   });
   dgApplyArMode(box);
 }
+function dgPane(){ return document.getElementById('tabContent') || document.body; }
 function dgRenderResults(root){
+  root = dgPane();
   const box = root.querySelector('#dgResults');
   if(!box) return;
   const q = (dgState.q||'').trim();
@@ -2441,6 +2457,7 @@ function dgRenderResults(root){
       <div class="dg-act" dir="ltr">${esc(dgActiveLabel(r.active))}</div>
       ${(nums.length>1? `<div class="dg-packs">متاح بأحجام: ${nums.join(' / ')}</div>`:'')}
       ${dgUseBlock(r, i)}
+      <div class="dg-open-hint">اعرض التفاصيل والمثائل ›</div>
     </div>`;
   }).join('');
   dgWireUseToggles(box);
@@ -2452,6 +2469,7 @@ function dgRenderResults(root){
 }
 
 function dgOpenDetail(root, i){
+  root = dgPane();
   dgState.view='detail'; dgState.id=i;
   const r = dgRow(i);
   const idx = dgBuild();
@@ -2519,22 +2537,47 @@ function dgOpenDetail(root, i){
 }
 
 function dgLoadExtra(){
+  if(!(window.DRUGS_DATA && window.DRUGS_DATA.rows && window.DRUGS_DATA.rows.length)) return;
   if(window.__dgExtraLoading || window.DRUGS_EXTRA) return;
   window.__dgExtraLoading = true;
   const sc = document.createElement('script');
-  sc.src = 'drugs-extra.js?v=1797634200';
+  sc.src = 'drugs-extra.js?v=1797634400';
   sc.onload = ()=>{
     try{
       if(window.DRUGS_EXTRA && window.DRUGS_EXTRA.length){
-        DG_ROWS = DG_ROWS.concat(window.DRUGS_EXTRA);
-        if(window.DRUG_DESC_EXTRA){ window.DRUG_DESC = Object.assign(window.DRUG_DESC||{}, window.DRUG_DESC_EXTRA); }
+        window.__dgMerged = false;
         DG_IDX = null;
         DG_BORROW = null;
+        DG_NDSET = null;
+        dgRefreshRows();
         const f = document.querySelector('.dg-foot');
         if(f) f.outerHTML = dgFoot();
         const box = document.querySelector('#dgResults');
         if(box && dgState.q) dgRenderResults(document);
+        dgLoadDescExtra();
       }
+    }catch(e){}
+  };
+  document.body.appendChild(sc);
+}
+
+function dgLoadDescExtra(){
+  if(window.__dgDescLoading || window.DRUG_DESC_EXTRA) return;
+  window.__dgDescLoading = true;
+  const sc = document.createElement('script');
+  sc.src = 'drugs-desc-extra.js?v=1797634400';
+  sc.onload = ()=>{
+    try{
+      if(window.DRUG_DESC_EXTRA){ window.DRUG_DESC = Object.assign(window.DRUG_DESC||{}, window.DRUG_DESC_EXTRA); }
+      window.__dgMerged = false;
+      DG_IDX = null;
+      DG_BORROW = null;
+      DG_NDSET = null;
+      dgRefreshRows();
+      const f = document.querySelector('.dg-foot');
+      if(f) f.outerHTML = dgFoot();
+      if(dgState.view==='detail' && dgState.id>=0) dgOpenDetail(document, dgState.id);
+      else { const box = document.querySelector('#dgResults'); if(box && dgState.q) dgRenderResults(document); }
     }catch(e){}
   };
   document.body.appendChild(sc);
@@ -2567,7 +2610,8 @@ function mountDrugsTab(root){
   .dg-chip{font-synthesis:none;background:var(--primary-light);color:var(--primary-dark);border:1px solid var(--border);
     border-radius:20px;padding:5px 11px;font-family:'Cairo',sans-serif;font-size:12.5px;font-weight:600;cursor:pointer;}
   .dg-count{font-size:12.5px;color:var(--muted);margin:2px 2px 8px;font-weight:600;}
-  .dg-res{cursor:pointer;}
+  .dg-res{cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:rgba(0,0,0,0.05);}
+  .dg-open-hint{margin-top:8px;padding-top:7px;border-top:1px dashed var(--border);font-size:11.5px;font-weight:800;color:var(--primary);text-align:left;}
   .dg-res .title{font-size:14.5px;font-weight:800;}
   .dg-res .sub{font-size:12.5px;color:var(--muted);font-weight:500;margin-top:2px;}
   .dg-act{font-size:12px;color:var(--primary-dark);background:var(--surface);border:1px solid var(--border);
